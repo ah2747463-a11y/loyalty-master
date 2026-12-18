@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "loyalty-master-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "c2f172f3-59ea-4a98-9dbd-b8bc2279852b"
     }
   ]
 }
