@@ -1,51 +1,585 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LOYALTY MASTER | الإدارة المركزية</title>
+
 <style>
-:root{--ink:#191919;--gold:#c8a66b;--bg:#f4f3ef;--muted:#777;--line:#e8e5de;--green:#187345;--red:#a83232}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial;color:var(--ink)}.wrap{max-width:1180px;margin:auto;padding:22px}
-.hero{background:#191919;color:white;border-radius:20px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:15px}.hero h1{margin:0;color:#e0c28e;letter-spacing:1px;font-size:25px}.hero p{margin:8px 0 0;color:#ccc;font-size:12px}
-.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric small{color:var(--muted)}.metric b{display:block;font-size:27px;margin-top:9px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:150px}label{display:block;font-size:12px;margin:0 0 7px;color:#555}input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;background:white;font:inherit;margin-bottom:10px}
-button,.linkbtn{border:0;border-radius:10px;padding:12px 16px;background:#191919;color:white;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}.gold{background:var(--gold);color:#191919}.soft{background:#eeeae2;color:#333}.danger{background:#a83232;color:white}
-table{width:100%;border-collapse:collapse;margin-top:12px;min-width:850px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid #eee;font-size:12px}th{color:#777;background:#faf9f6}.tablewrap{overflow:auto}.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#eee;font-size:11px}.active{background:#e1f4e8;color:#187345}.inactive{background:#fde8e8;color:#a83232}
-.hidden{display:none!important}.note{font-size:11px;color:#888;line-height:1.8}.error{color:#a83232;font-size:12px;margin-top:10px}.success{color:var(--green);font-size:12px;margin-top:10px}.login{max-width:440px;margin:45px auto}.login h2{margin-top:0}.actions{display:flex;gap:6px;flex-wrap:wrap}.url{direction:ltr;display:inline-block;max-width:220px;overflow-wrap:anywhere}.linkgroup{display:flex;flex-direction:column;gap:7px;min-width:230px}.linkline{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.linkline a{direction:ltr;overflow-wrap:anywhere;max-width:210px}.whatsapp{background:#168b50;color:white}
-@media(max-width:750px){.grid{grid-template-columns:1fr 1fr}.wrap{padding:12px}.hero{padding:18px}.hero h1{font-size:20px}.field{min-width:130px}}
-</style></head><body><main class="wrap">
-<header class="hero"><div><h1>LOYALTY MASTER</h1><p>منصة الإدارة المركزية لاشتراكات الكافيهات والمطاعم</p></div><span>SUPER ADMIN</span></header>
-<section id="login" class="card login"><h2 id="loginTitle">دخول المدير الرئيسي</h2><p class="note" id="loginNote">أدخل بيانات الدخول للوصول إلى لوحة التحكم.</p>
-<div id="setupFields" class="hidden"><label>البريد الإلكتروني</label><input id="setupEmail" type="email" autocomplete="email"><label>كلمة المرور (12 حرفاً على الأقل)</label><input id="setupPassword" type="password" autocomplete="new-password"></div>
-<div id="loginFields"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div>
-<button id="loginBtn" class="gold" style="margin-top:8px;width:100%">دخول</button><div id="authError" class="error"></div></section>
+:root{
+--ink:#191919;--gold:#c8a66b;--bg:#f4f3ef;
+--muted:#777;--line:#e8e5de;--green:#187345;--red:#a83232
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Tahoma,Arial;color:var(--ink)}
+.wrap{max-width:1180px;margin:auto;padding:22px}
+.hero{
+background:#191919;color:white;border-radius:20px;padding:24px;
+display:flex;justify-content:space-between;align-items:center;gap:15px
+}
+.hero h1{margin:0;color:#e0c28e;letter-spacing:1px;font-size:25px}
+.hero p{margin:8px 0 0;color:#ccc;font-size:12px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric small{color:var(--muted)}
+.metric b{display:block;font-size:27px;margin-top:9px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{flex:1;min-width:150px}
+label{display:block;font-size:12px;margin:0 0 7px;color:#555}
+input,select{
+width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;
+background:white;font:inherit;margin-bottom:10px
+}
+button,.linkbtn{
+border:0;border-radius:10px;padding:10px 13px;background:#191919;
+color:white;font-weight:bold;cursor:pointer;text-decoration:none;
+display:inline-block;font:inherit;font-size:12px
+}
+.gold{background:var(--gold);color:#191919}
+.soft{background:#eeeae2;color:#333}
+.danger{background:#a83232;color:white}
+.whatsapp{background:#168b50;color:white}
+table{width:100%;border-collapse:collapse;margin-top:12px;min-width:1000px}
+th,td{text-align:right;padding:12px 9px;border-bottom:1px solid #eee;font-size:12px;vertical-align:middle}
+th{color:#777;background:#faf9f6}
+.tablewrap{overflow:auto}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#eee;font-size:11px}
+.active{background:#e1f4e8;color:#187345}
+.inactive{background:#fde8e8;color:#a83232}
+.hidden{display:none!important}
+.note{font-size:11px;color:#888;line-height:1.8}
+.error{color:#a83232;font-size:12px;margin-top:10px}
+.success{color:var(--green);font-size:12px;margin-top:10px}
+.login{max-width:440px;margin:45px auto}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.url{direction:ltr;display:inline-block;max-width:240px;overflow-wrap:anywhere}
+.linkgroup{display:flex;flex-direction:column;gap:7px;min-width:230px}
+.linkline{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.linkline a{direction:ltr;overflow-wrap:anywhere;max-width:220px}
+@media(max-width:750px){
+.grid{grid-template-columns:1fr 1fr}
+.wrap{padding:12px}
+.hero{padding:18px}
+.hero h1{font-size:20px}
+.field{min-width:130px}
+}
+</style>
+</head>
+
+<body>
+<main class="wrap">
+
+<header class="hero">
+<div>
+<h1>LOYALTY MASTER</h1>
+<p>منصة الإدارة المركزية لاشتراكات الكافيهات والمطاعم</p>
+</div>
+<span>SUPER ADMIN</span>
+</header>
+
+<section id="login" class="card login">
+<h2 id="loginTitle">دخول المدير الرئيسي</h2>
+<p class="note" id="loginNote">أدخل بيانات الدخول للوصول إلى لوحة التحكم.</p>
+
+<div id="setupFields" class="hidden">
+<label>البريد الإلكتروني</label>
+<input id="setupEmail" type="email" autocomplete="email">
+<label>كلمة المرور (12 حرفاً على الأقل)</label>
+<input id="setupPassword" type="password" autocomplete="new-password">
+</div>
+
+<div id="loginFields">
+<label>البريد الإلكتروني</label>
+<input id="email" type="email" autocomplete="username">
+<label>كلمة المرور</label>
+<input id="password" type="password" autocomplete="current-password">
+</div>
+
+<button id="loginBtn" class="gold" style="margin-top:8px;width:100%">دخول</button>
+<div id="authError" class="error"></div>
+</section>
+
 <section id="app" class="hidden">
-<div class="grid"><div class="card metric"><small>إجمالي الأنشطة</small><b id="mTotal">0</b></div><div class="card metric"><small>اشتراكات نشطة</small><b id="mActive">0</b></div><div class="card metric"><small>غير نشطة / منتهية</small><b id="mInactive">0</b></div><div class="card metric"><small>تحصيلات الشهر (جنيه)</small><b id="mRevenue">0</b></div></div>
-<section class="card"><h2>إضافة كافيه أو مطعم</h2><div class="row">
-<div class="field"><label>اسم النشاط</label><input id="bName" placeholder="اسم الكافيه"></div>
-<div class="field"><label>الرابط المختصر (slug)</label><input id="bSlug" placeholder="sicily" dir="ltr"></div>
-<div class="field"><label>بريد صاحب النشاط</label><input id="bEmail" type="email" placeholder="owner@example.com"></div>
-<div class="field"><label>نوع الموقع</label><select id="bMode"><option value="hosted">إنشاء موقع مستقل على المنصة</option><option value="external">ربط موقع موجود بالفعل</option></select></div>
-<div class="field hidden" id="externalUrlField"><label>رابط الموقع الموجود</label><input id="bUrl" placeholder="https://example.com" dir="ltr"></div>
-<div class="field"><label>الاشتراك الشهري بالجنيه</label><input id="bPrice" type="number" min="0" value="300"></div>
-<button id="addBusiness" class="gold">إضافة النشاط</button></div>
-<p class="note">الموقع المستضاف يعمل حالياً كرابط مستقل داخل المنصة: /site/slug. أما الموقع الخارجي فيُسجَّل هنا، ثم نضيف إليه كود التحقق من الاشتراك في مرحلة الربط.</p><div id="addMsg"></div></section>
-<section class="card"><h2>كل الأنشطة والمواقع والاشتراكات</h2><div class="tablewrap"><table><thead><tr><th>النشاط</th><th>الرابط المختصر</th><th>روابط العميل وصاحب النشاط</th><th>السعر الشهري</th><th>الحالة</th><th>مدفوع حتى</th><th>إجراءات</th></tr></thead><tbody id="businessRows"></tbody></table></div></section>
-<section class="card"><h2>إنشاء / تحديث حساب صاحب الكافيه</h2><div class="row"><div class="field"><label>النشاط</label><select id="ownerBusiness"></select></div><div class="field"><label>بريد الدخول</label><input id="ownerEmail" type="email" placeholder="owner@example.com"></div><div class="field"><label>كلمة المرور (12 حرفاً على الأقل)</label><input id="ownerPassword" type="password" autocomplete="new-password"></div><button id="createOwner" class="gold">حفظ حساب صاحب النشاط</button></div><p class="note">يستخدم صاحب النشاط الرابط الخاص به /site/slug، ثم يدخل بالبريد وكلمة المرور. يجب أن يكون الاشتراك نشطاً وغير منتهٍ.</p><div id="ownerCreateMsg"></div></section>
-<section class="card"><h2>تسجيل دفعة / تجديد</h2><div class="row"><div class="field"><label>النشاط</label><select id="payBusiness"></select></div><div class="field"><label>المبلغ (جنيه)</label><input id="payAmount" type="number" min="1"></div><div class="field"><label>طريقة الدفع</label><select id="payMethod"><option value="cash">نقدي</option><option value="instapay">InstaPay</option><option value="bank">تحويل بنكي</option><option value="other">أخرى</option></select></div><div class="field"><label>رقم مرجعي / ملاحظة</label><input id="payReference" placeholder="اختياري"></div><div class="field"><label>تاريخ بداية الفترة</label><input id="periodStart" type="date"></div><div class="field"><label>تاريخ نهاية الفترة</label><input id="periodEnd" type="date"></div><button id="recordPayment" class="gold">تسجيل الدفعة وتفعيل الاشتراك</button></div><p class="note">سجّل الدفع بعد استلامه فعلياً. الدفع الإلكتروني التلقائي يحتاج بوابة دفع وحساب تاجر وWebhook موثّق.</p></section>
-<section class="card"><div class="row" style="justify-content:space-between"><h2>آخر المدفوعات</h2><button id="logout" class="soft">تسجيل الخروج</button></div><div class="tablewrap"><table><thead><tr><th>النشاط</th><th>المبلغ</th><th>الطريقة</th><th>الفترة</th><th>التاريخ</th></tr></thead><tbody id="paymentRows"></tbody></table></div></section>
-</section></main>
+
+<div class="grid">
+<div class="card metric"><small>إجمالي الأنشطة</small><b id="mTotal">0</b></div>
+<div class="card metric"><small>اشتراكات نشطة</small><b id="mActive">0</b></div>
+<div class="card metric"><small>غير نشطة / منتهية</small><b id="mInactive">0</b></div>
+<div class="card metric"><small>تحصيلات الشهر (جنيه)</small><b id="mRevenue">0</b></div>
+</div>
+
+<section class="card">
+<h2>إضافة كافيه أو مطعم</h2>
+
+<div class="row">
+<div class="field">
+<label>اسم النشاط</label>
+<input id="bName" placeholder="اسم الكافيه">
+</div>
+
+<div class="field">
+<label>الرابط المختصر (slug)</label>
+<input id="bSlug" placeholder="sicily" dir="ltr">
+</div>
+
+<div class="field">
+<label>بريد صاحب النشاط</label>
+<input id="bEmail" type="email" placeholder="owner@example.com">
+</div>
+
+<div class="field">
+<label>نوع الموقع</label>
+<select id="bMode">
+<option value="hosted">إنشاء موقع مستقل على المنصة</option>
+<option value="external">ربط موقع موجود بالفعل</option>
+</select>
+</div>
+
+<div class="field hidden" id="externalUrlField">
+<label>رابط الموقع الموجود</label>
+<input id="bUrl" placeholder="https://example.com" dir="ltr">
+</div>
+
+<div class="field">
+<label>الاشتراك الشهري بالجنيه</label>
+<input id="bPrice" type="number" min="0" value="300">
+</div>
+
+<button id="addBusiness" class="gold">إضافة النشاط</button>
+</div>
+
+<p class="note">
+الموقع المستضاف يعمل كرابط مستقل داخل المنصة.
+الموقع الخارجي يُسجَّل هنا ثم تتم إضافة كود الربط والتحقق إليه.
+</p>
+<div id="addMsg"></div>
+</section>
+
+<section class="card">
+<h2>كل الأنشطة والمواقع والاشتراكات</h2>
+<p class="note">
+انسخ رابط العميل لإرساله للزبائن، ورابط لوحة النشاط لإرساله لصاحب الكافيه أو الموظف.
+</p>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>النشاط</th>
+<th>الرابط المختصر</th>
+<th>روابط الموقع والدخول</th>
+<th>السعر الشهري</th>
+<th>الحالة</th>
+<th>مدفوع حتى</th>
+<th>إجراءات</th>
+</tr>
+</thead>
+<tbody id="businessRows"></tbody>
+</table>
+</div>
+</section>
+
+<section class="card">
+<h2>إنشاء / تحديث حساب صاحب الكافيه</h2>
+
+<div class="row">
+<div class="field">
+<label>النشاط</label>
+<select id="ownerBusiness"></select>
+</div>
+
+<div class="field">
+<label>بريد الدخول</label>
+<input id="ownerEmail" type="email" placeholder="owner@example.com">
+</div>
+
+<div class="field">
+<label>كلمة المرور (12 حرفاً على الأقل)</label>
+<input id="ownerPassword" type="password" autocomplete="new-password">
+</div>
+
+<button id="createOwner" class="gold">حفظ حساب صاحب النشاط</button>
+</div>
+
+<p class="note">
+يدخل صاحب النشاط من رابط لوحة النشاط الخاص به، ويجب أن يكون الاشتراك نشطاً وغير منتهٍ.
+</p>
+<div id="ownerCreateMsg"></div>
+</section>
+
+<section class="card">
+<h2>تسجيل دفعة / تجديد</h2>
+
+<div class="row">
+<div class="field">
+<label>النشاط</label>
+<select id="payBusiness"></select>
+</div>
+
+<div class="field">
+<label>المبلغ (جنيه)</label>
+<input id="payAmount" type="number" min="1">
+</div>
+
+<div class="field">
+<label>طريقة الدفع</label>
+<select id="payMethod">
+<option value="cash">نقدي</option>
+<option value="instapay">InstaPay</option>
+<option value="bank">تحويل بنكي</option>
+<option value="other">أخرى</option>
+</select>
+</div>
+
+<div class="field">
+<label>رقم مرجعي / ملاحظة</label>
+<input id="payReference" placeholder="اختياري">
+</div>
+
+<div class="field">
+<label>تاريخ بداية الفترة</label>
+<input id="periodStart" type="date">
+</div>
+
+<div class="field">
+<label>تاريخ نهاية الفترة</label>
+<input id="periodEnd" type="date">
+</div>
+
+<button id="recordPayment" class="gold">تسجيل الدفعة وتفعيل الاشتراك</button>
+</div>
+
+<p class="note">
+سجّل الدفع بعد استلامه فعلياً. الدفع الإلكتروني التلقائي يحتاج بوابة دفع وحساب تاجر وWebhook موثّق.
+</p>
+</section>
+
+<section class="card">
+<div class="row" style="justify-content:space-between">
+<h2>آخر المدفوعات</h2>
+<button id="logout" class="soft">تسجيل الخروج</button>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>النشاط</th>
+<th>المبلغ</th>
+<th>الطريقة</th>
+<th>الفترة</th>
+<th>التاريخ</th>
+</tr>
+</thead>
+<tbody id="paymentRows"></tbody>
+</table>
+</div>
+</section>
+
+</section>
+</main>
+
 <script>
-let token=null,businesses=[];const $=id=>document.getElementById(id);
-async function api(path,method='GET',data=null){const r=await fetch(path,{method,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:data===null?undefined:JSON.stringify(data)});let x={};try{x=await r.json()}catch{}if(!r.ok)throw Error(x.error||'حدث خطأ في الاتصال');return x}
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function init(){try{const x=await api('/api/setup-status');if(x.setupRequired){$('loginTitle').textContent='إنشاء المدير الرئيسي';$('loginNote').textContent='أنشئ حساب مالك المنصة لأول مرة. كلمة المرور 12 حرفاً على الأقل.';$('setupFields').classList.remove('hidden');$('loginFields').classList.add('hidden');$('loginBtn').textContent='إنشاء الحساب'}}catch(e){$('authError').textContent='تعذر الاتصال بقاعدة البيانات. راجع إعداد D1 والنشر.'}}
-$('loginBtn').onclick=async()=>{try{$('authError').textContent='';const setup=!$('setupFields').classList.contains('hidden');if(setup){await api('/api/setup','POST',{email:$('setupEmail').value,password:$('setupPassword').value});$('setupFields').classList.add('hidden');$('loginFields').classList.remove('hidden');$('loginTitle').textContent='دخول المدير الرئيسي';$('loginNote').textContent='تم إنشاء المدير. سجّل الدخول.';return}const x=await api('/api/login','POST',{email:$('email').value,password:$('password').value});token=x.token;$('login').classList.add('hidden');$('app').classList.remove('hidden');await refresh()}catch(e){$('authError').textContent=e.message}};
-$('bMode').onchange=()=>$('externalUrlField').classList.toggle('hidden',$('bMode').value!=='external');
-async function refresh(){const [m,b,p]=await Promise.all([api('/api/summary'),api('/api/businesses'),api('/api/payments')]);businesses=b;$('mTotal').textContent=m.total;$('mActive').textContent=m.active;$('mInactive').textContent=m.inactive;$('mRevenue').textContent=Number(m.revenue).toLocaleString('en');$('businessRows').replaceChildren();$('payBusiness').replaceChildren();$('ownerBusiness').replaceChildren();b.forEach(x=>{const active=x.subscription_status==='active'&&(!x.paid_until||x.paid_until>=new Date().toISOString().slice(0,10));const customer=(x.site_url&&x.site_url.includes('/site/'))?x.site_url:location.origin+'/site/'+encodeURIComponent(x.slug);const owner=location.origin+'/owner/'+encodeURIComponent(x.slug);const tools=(url,label)=>{const wa='https://wa.me/?text='+encodeURIComponent('رابط '+label+' الخاص بـ '+x.name+': '+url);return `<div class="linkline"><a class="url" href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a><button class="soft" data-copy="${esc(url)}">نسخ</button><a class="linkbtn whatsapp" href="${wa}" target="_blank" rel="noopener">واتساب</a></div>`};const tr=document.createElement('tr');tr.innerHTML=`<td>${esc(x.name)}</td><td dir="ltr">${esc(x.slug)}</td><td><div class="linkgroup"><strong>رابط العميل</strong>${tools(customer,'العميل')}<strong>رابط صاحب النشاط / الموظف</strong>${tools(owner,'لوحة النشاط')}</div></td><td>${Number(x.monthly_price).toLocaleString('en')} ج.م</td><td><span class="pill ${active?'active':'inactive'}">${active?'نشط':'غير نشط'}</span></td><td>${esc(x.paid_until||'—')}</td><td><div class="actions"><button class="soft" data-id="${esc(x.id)}" data-action="toggle">${active?'إيقاف':'تفعيل'}</button><button class="gold" data-id="${esc(x.id)}" data-action="owner">حساب المالك</button></div></td>`;$('businessRows').append(tr);for(const sel of [$('payBusiness'),$('ownerBusiness')]){const o=document.createElement('option');o.value=x.id;o.textContent=x.name;sel.append(o)}});$('paymentRows').replaceChildren();p.forEach(x=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${esc(x.business_name)}</td><td>${Number(x.amount).toLocaleString('en')} ${esc(x.currency||'EGP')}</td><td>${esc(x.method)}</td><td>${esc(x.period_start||'—')} → ${esc(x.period_end||'—')}</td><td>${esc(x.created_at)}</td>`;$('paymentRows').append(tr)});$('payAmount').value=b[0]?.monthly_price||300}
-$('addBusiness').onclick=async()=>{try{$('addMsg').textContent='';const x=await api('/api/businesses','POST',{name:$('bName').value,slug:$('bSlug').value,owner_email:$('bEmail').value,site_mode:$('bMode').value,site_url:$('bUrl').value,monthly_price:Number($('bPrice').value)});$('bName').value=$('bSlug').value=$('bEmail').value=$('bUrl').value='';$('bMode').value='hosted';$('externalUrlField').classList.add('hidden');await refresh();$('addMsg').className='success';$('addMsg').textContent='تمت إضافة النشاط. رابط الموقع: '+x.site_url}catch(e){$('addMsg').className='error';$('addMsg').textContent=e.message}};
-$('businessRows').onclick=async e=>{const copy=e.target.closest('button[data-copy]');if(copy){try{await navigator.clipboard.writeText(copy.dataset.copy);const old=copy.textContent;copy.textContent='تم النسخ';setTimeout(()=>copy.textContent=old,1200)}catch{prompt('انسخ الرابط:',copy.dataset.copy)}return}const btn=e.target.closest('button[data-action]');if(!btn)return;const b=businesses.find(x=>x.id===btn.dataset.id);if(!b)return;if(btn.dataset.action==='owner'){$('ownerBusiness').value=b.id;$('ownerEmail').value=b.owner_email||'';$('ownerCreateMsg').textContent='';$('ownerPassword').focus();$('ownerBusiness').scrollIntoView({behavior:'smooth',block:'center'});return}const active=b.subscription_status==='active'&&(!b.paid_until||b.paid_until>=new Date().toISOString().slice(0,10));if(!active&&b.paid_until&&b.paid_until<new Date().toISOString().slice(0,10)){alert('انتهت مدة الاشتراك. سجّل دفعة وتجديداً أولاً قبل إعادة التفعيل.');return}try{await api('/api/businesses/'+b.id,'PUT',{subscription_status:active?'suspended':'active',paid_until:b.paid_until});await refresh()}catch(e){alert(e.message)}};
-$('createOwner').onclick=async()=>{try{const id=$('ownerBusiness').value;if(!id)throw Error('أضف نشاطاً أولاً');await api('/api/businesses/'+id+'/owner-account','POST',{email:$('ownerEmail').value,password:$('ownerPassword').value});$('ownerPassword').value='';$('ownerCreateMsg').className='success';const b=businesses.find(x=>x.id===id);$('ownerCreateMsg').textContent='تم حفظ حساب صاحب النشاط. رابط لوحة النشاط: '+location.origin+'/owner/'+b.slug}catch(e){$('ownerCreateMsg').className='error';$('ownerCreateMsg').textContent=e.message}};
-$('recordPayment').onclick=async()=>{try{const id=$('payBusiness').value;if(!id)throw Error('أضف نشاطاً أولاً');await api('/api/businesses/'+id+'/payments','POST',{amount:Number($('payAmount').value),method:$('payMethod').value,reference:$('payReference').value,period_start:$('periodStart').value,period_end:$('periodEnd').value});$('payReference').value='';await refresh();alert('تم تسجيل الدفعة وتفعيل الاشتراك')}catch(e){alert(e.message)}};
-$('logout').onclick=async()=>{try{await api('/api/logout','POST',{})}catch{}token=null;$('app').classList.add('hidden');$('login').classList.remove('hidden')};init();
-</script></body></html>
+let token=null,businesses=[];
+const $=id=>document.getElementById(id);
+
+async function api(path,method='GET',data=null){
+const r=await fetch(path,{
+method,
+headers:{
+'content-type':'application/json',
+...(token?{authorization:'Bearer '+token}:{})
+},
+body:data===null?undefined:JSON.stringify(data)
+});
+let x={};
+try{x=await r.json()}catch{}
+if(!r.ok)throw Error(x.error||'حدث خطأ في الاتصال');
+return x;
+}
+
+function esc(v){
+return String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function urlsFor(b){
+const customer=(b.site_url&&b.site_url.includes('/site/'))
+?b.site_url
+:location.origin+'/site/'+encodeURIComponent(b.slug);
+
+const owner=location.origin+'/owner/'+encodeURIComponent(b.slug);
+
+return{customer,owner};
+}
+
+function linkTools(url,label,businessName){
+const wa='https://wa.me/?text='+encodeURIComponent(
+'رابط '+label+' الخاص بـ '+businessName+': '+url
+);
+
+return `
+<div class="linkline">
+<a class="url" href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>
+<button class="soft" data-copy="${esc(url)}">نسخ</button>
+<a class="linkbtn whatsapp" href="${wa}" target="_blank" rel="noopener">واتساب</a>
+</div>`;
+}
+
+async function init(){
+try{
+const x=await api('/api/setup-status');
+if(x.setupRequired){
+$('loginTitle').textContent='إنشاء المدير الرئيسي';
+$('loginNote').textContent='أنشئ حساب مالك المنصة لأول مرة. كلمة المرور 12 حرفاً على الأقل.';
+$('setupFields').classList.remove('hidden');
+$('loginFields').classList.add('hidden');
+$('loginBtn').textContent='إنشاء الحساب';
+}
+}catch(e){
+$('authError').textContent='تعذر الاتصال بقاعدة البيانات. راجع إعداد D1 والنشر.';
+}
+}
+
+$('loginBtn').onclick=async()=>{
+try{
+$('authError').textContent='';
+const setup=!$('setupFields').classList.contains('hidden');
+
+if(setup){
+await api('/api/setup','POST',{
+email:$('setupEmail').value,
+password:$('setupPassword').value
+});
+$('setupFields').classList.add('hidden');
+$('loginFields').classList.remove('hidden');
+$('loginTitle').textContent='دخول المدير الرئيسي';
+$('loginNote').textContent='تم إنشاء المدير. سجّل الدخول.';
+return;
+}
+
+const x=await api('/api/login','POST',{
+email:$('email').value,
+password:$('password').value
+});
+
+token=x.token;
+$('login').classList.add('hidden');
+$('app').classList.remove('hidden');
+await refresh();
+
+}catch(e){
+$('authError').textContent=e.message;
+}
+};
+
+$('bMode').onchange=()=>$('externalUrlField').classList.toggle(
+'hidden',$('bMode').value!=='external'
+);
+
+async function refresh(){
+const [m,b,p]=await Promise.all([
+api('/api/summary'),
+api('/api/businesses'),
+api('/api/payments')
+]);
+
+businesses=b;
+$('mTotal').textContent=m.total;
+$('mActive').textContent=m.active;
+$('mInactive').textContent=m.inactive;
+$('mRevenue').textContent=Number(m.revenue).toLocaleString('en');
+
+$('businessRows').replaceChildren();
+$('payBusiness').replaceChildren();
+$('ownerBusiness').replaceChildren();
+
+b.forEach(x=>{
+const active=x.subscription_status==='active'&&
+(!x.paid_until||x.paid_until>=new Date().toISOString().slice(0,10));
+
+const u=urlsFor(x);
+const tr=document.createElement('tr');
+
+tr.innerHTML=`
+<td>${esc(x.name)}</td>
+<td dir="ltr">${esc(x.slug)}</td>
+<td>
+<div class="linkgroup">
+<strong>رابط العميل</strong>
+${linkTools(u.customer,'العميل',x.name)}
+<strong>رابط صاحب النشاط / الموظف</strong>
+${linkTools(u.owner,'لوحة النشاط',x.name)}
+</div>
+</td>
+<td>${Number(x.monthly_price).toLocaleString('en')} ج.م</td>
+<td><span class="pill ${active?'active':'inactive'}">${active?'نشط':'غير نشط'}</span></td>
+<td>${esc(x.paid_until||'—')}</td>
+<td>
+<div class="actions">
+<button class="soft" data-id="${esc(x.id)}" data-action="toggle">${active?'إيقاف':'تفعيل'}</button>
+<button class="gold" data-id="${esc(x.id)}" data-action="owner">حساب المالك</button>
+</div>
+</td>`;
+
+$('businessRows').append(tr);
+
+for(const sel of [$('payBusiness'),$('ownerBusiness')]){
+const o=document.createElement('option');
+o.value=x.id;
+o.textContent=x.name;
+sel.append(o);
+}
+});
+
+$('paymentRows').replaceChildren();
+
+p.forEach(x=>{
+const tr=document.createElement('tr');
+tr.innerHTML=`
+<td>${esc(x.business_name)}</td>
+<td>${Number(x.amount).toLocaleString('en')} ${esc(x.currency||'EGP')}</td>
+<td>${esc(x.method)}</td>
+<td>${esc(x.period_start||'—')} → ${esc(x.period_end||'—')}</td>
+<td>${esc(x.created_at)}</td>`;
+$('paymentRows').append(tr);
+});
+
+$('payAmount').value=b[0]?.monthly_price||300;
+}
+
+$('businessRows').onclick=async e=>{
+const copy=e.target.closest('button[data-copy]');
+
+if(copy){
+try{
+await navigator.clipboard.writeText(copy.dataset.copy);
+const old=copy.textContent;
+copy.textContent='تم النسخ';
+setTimeout(()=>copy.textContent=old,1300);
+}catch{
+prompt('انسخ الرابط:',copy.dataset.copy);
+}
+return;
+}
+
+const btn=e.target.closest('button[data-action]');
+if(!btn)return;
+
+const b=businesses.find(x=>x.id===btn.dataset.id);
+if(!b)return;
+
+if(btn.dataset.action==='owner'){
+$('ownerBusiness').value=b.id;
+$('ownerEmail').value=b.owner_email||'';
+$('ownerCreateMsg').textContent='';
+$('ownerPassword').focus();
+$('ownerBusiness').scrollIntoView({behavior:'smooth',block:'center'});
+return;
+}
+
+const active=b.subscription_status==='active'&&
+(!b.paid_until||b.paid_until>=new Date().toISOString().slice(0,10));
+
+if(!active&&b.paid_until&&b.paid_until<new Date().toISOString().slice(0,10)){
+alert('انتهت مدة الاشتراك. سجّل دفعة وتجديداً أولاً قبل إعادة التفعيل.');
+return;
+}
+
+try{
+await api('/api/businesses/'+b.id,'PUT',{
+subscription_status:active?'suspended':'active',
+paid_until:b.paid_until
+});
+await refresh();
+}catch(e){
+alert(e.message);
+}
+};
+
+$('addBusiness').onclick=async()=>{
+try{
+$('addMsg').textContent='';
+
+const x=await api('/api/businesses','POST',{
+name:$('bName').value,
+slug:$('bSlug').value,
+owner_email:$('bEmail').value,
+site_mode:$('bMode').value,
+site_url:$('bUrl').value,
+monthly_price:Number($('bPrice').value)
+});
+
+$('bName').value=$('bSlug').value=$('bEmail').value=$('bUrl').value='';
+$('bMode').value='hosted';
+$('externalUrlField').classList.add('hidden');
+
+await refresh();
+
+$('addMsg').className='success';
+$('addMsg').textContent='تمت إضافة النشاط. رابط العميل: '+x.site_url;
+
+}catch(e){
+$('addMsg').className='error';
+$('addMsg').textContent=e.message;
+}
+};
+
+$('createOwner').onclick=async()=>{
+try{
+const id=$('ownerBusiness').value;
+if(!id)throw Error('أضف نشاطاً أولاً');
+
+await api('/api/businesses/'+id+'/owner-account','POST',{
+email:$('ownerEmail').value,
+password:$('ownerPassword').value
+});
+
+$('ownerPassword').value='';
+$('ownerCreateMsg').className='success';
+
+const b=businesses.find(x=>x.id===id);
+$('ownerCreateMsg').textContent=
+'تم حفظ حساب صاحب النشاط. رابط لوحة النشاط: '+urlsFor(b).owner;
+
+}catch(e){
+$('ownerCreateMsg').className='error';
+$('ownerCreateMsg').textContent=e.message;
+}
+};
+
+$('recordPayment').onclick=async()=>{
+try{
+const id=$('payBusiness').value;
+if(!id)throw Error('أضف نشاطاً أولاً');
+
+await api('/api/businesses/'+id+'/payments','POST',{
+amount:Number($('payAmount').value),
+method:$('payMethod').value,
+reference:$('payReference').value,
+period_start:$('periodStart').value,
+period_end:$('periodEnd').value
+});
+
+$('payReference').value='';
+await refresh();
+alert('تم تسجيل الدفعة وتفعيل الاشتراك');
+
+}catch(e){
+alert(e.message);
+}
+};
+
+$('logout').onclick=async()=>{
+try{await api('/api/logout','POST',{})}catch{}
+token=null;
+$('app').classList.add('hidden');
+$('login').classList.remove('hidden');
+};
+
+init();
+</script>
+</body>
+</html>
