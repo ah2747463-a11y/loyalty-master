@@ -179,7 +179,14 @@ export default {
         return await api(request,env,url);
       return env.ASSETS.fetch(request);
     } catch (e) {
-      return json({error:"حدث خطأ داخلي في الخادم"},500);
+      // Diagnostic logging: details appear in Cloudflare Workers Observability.
+      console.error("LOYALTY_MASTER_API_ERROR", {
+        message: e && e.message ? e.message : String(e),
+        stack: e && e.stack ? e.stack : null,
+        path: new URL(request.url).pathname,
+        method: request.method
+      });
+      return json({error:"حدث خطأ داخلي في الخادم", requestId: crypto.randomUUID()},500);
     }
   }
 };
