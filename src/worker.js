@@ -1,3 +1,4 @@
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
   headers: {
@@ -19,15 +20,35 @@ async function passwordHash(password, saltHex) {
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromHex(saltHex), iterations: 100000, hash: "SHA-256" }, key, 256);
   return hex(bits);
 }
+
 async function tokenHash(token) {
   return hex(await crypto.subtle.digest("SHA-256", enc.encode(token)));
 }
-function newToken() { return hex(crypto.getRandomValues(new Uint8Array(32))); }
-async function body(req) { try { return await req.json(); } catch { return {}; } }
-function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || ""); }
-function validSlug(slug) { return /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(slug || ""); }
-function validPhone(phone) { return /^[0-9+()\-\s]{8,20}$/.test(phone || ""); }
-function todayUTC() { return new Date().toISOString().slice(0, 10); }
+
+function newToken() {
+  return hex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+async function body(req) {
+  try { return await req.json(); } catch { return {}; }
+}
+
+function validEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || "");
+}
+
+function validSlug(slug) {
+  return /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(slug || "");
+}
+
+function validPhone(phone) {
+  return /^[0-9+()\-\s]{8,20}$/.test(phone || "");
+}
+
+function todayUTC() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function subscriptionActive(b) {
   return b && b.subscription_status === "active" && (!b.paid_until || b.paid_until >= todayUTC());
 }
@@ -36,16 +57,19 @@ async function getBearer(request) {
   const auth = request.headers.get("authorization") || "";
   return auth.startsWith("Bearer ") ? auth.slice(7) : "";
 }
+
 async function getAdmin(request, env) {
   const token = await getBearer(request);
   if (!token) return null;
   const hash = await tokenHash(token);
   return env.DB.prepare(`SELECT a.id, a.email FROM sessions s JOIN admins a ON a.id=s.admin_id WHERE s.token_hash=? AND s.expires_at > datetime('now')`).bind(hash).first();
 }
+
 async function getOwner(request, env) {
   const token = await getBearer(request);
   if (!token) return null;
   const hash = await tokenHash(token);
+
   const row = await env.DB.prepare(`
     SELECT u.id AS user_id, u.email, u.status AS user_status,
            b.id AS business_id, b.name AS business_name, b.slug,
@@ -55,6 +79,7 @@ async function getOwner(request, env) {
     JOIN businesses b ON b.id=u.business_id
     WHERE s.token_hash=? AND s.expires_at > datetime('now')
   `).bind(hash).first();
+
   if (!row || row.user_status !== "active" || !subscriptionActive(row)) return null;
   return row;
 }
@@ -66,35 +91,56 @@ async function createSession(env, table, ownerColumn, id, token) {
 
 async function api(request, env, url) {
   const path = url.pathname;
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-    "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "content-type,authorization"
-  }});
+
+  if (request.method === "OPTIONS") return new Response(null, {
+    status: 204,
+    headers: {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
+      "access-control-allow-headers": "content-type,authorization"
+    }
+  });
 
   // First-time super-admin setup
   if (path === "/api/setup-status" && request.method === "GET") {
     const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM admins").first();
     return json({ setupRequired: !row || row.n === 0 });
   }
+
   if (path === "/api/setup" && request.method === "POST") {
     const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM admins").first();
     if (count.n > 0) return json({ error: "تم إنشاء المدير الرئيسي بالفعل" }, 409);
+
     const d = await body(request);
     const email = String(d.email || "").trim().toLowerCase();
     const password = String(d.password || "");
-    if (!validEmail(email) || password.length < 12) return json({ error: "أدخل بريداً صحيحاً وكلمة مرور 12 حرفاً على الأقل" }, 400);
+
+    if (!validEmail(email) || password.length < 12) {
+      return json({ error: "أدخل بريداً صحيحاً وكلمة مرور 12 حرفاً على الأقل" }, 400);
+    }
+
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+
     await env.DB.prepare("INSERT INTO admins (id,email,password_hash,password_salt) VALUES (?,?,?,?)")
       .bind(uid(), email, await passwordHash(password, salt), salt).run();
+
     return json({ ok: true });
   }
+
   if (path === "/api/login" && request.method === "POST") {
     const d = await body(request);
     const email = String(d.email || "").trim().toLowerCase();
     const password = String(d.password || "");
+
     const admin = await env.DB.prepare("SELECT * FROM admins WHERE email=?").bind(email).first();
-    if (!admin || await passwordHash(password, admin.password_salt) !== admin.password_hash) return json({ error: "بيانات الدخول غير صحيحة" }, 401);
+
+    if (!admin || await passwordHash(password, admin.password_salt) !== admin.password_hash) {
+      return json({ error: "بيانات الدخول غير صحيحة" }, 401);
+    }
+
     const token = newToken();
     await createSession(env, "sessions", "admin_id", admin.id, token);
+
     return json({ token, email: admin.email });
   }
 
@@ -104,116 +150,259 @@ async function api(request, env, url) {
     const slug = String(d.slug || "").trim().toLowerCase();
     const email = String(d.email || "").trim().toLowerCase();
     const password = String(d.password || "");
+
     const row = await env.DB.prepare(`
       SELECT u.*, b.name AS business_name, b.slug, b.subscription_status, b.paid_until
       FROM business_users u JOIN businesses b ON b.id=u.business_id
       WHERE b.slug=? AND lower(u.email)=?
     `).bind(slug, email).first();
+
     if (!row || row.status !== "active" || await passwordHash(password, row.password_salt) !== row.password_hash) {
       return json({ error: "بيانات الدخول غير صحيحة" }, 401);
     }
-    if (!subscriptionActive(row)) return json({ error: "اشتراك النشاط غير نشط أو انتهت مدته. تواصل مع الإدارة." }, 403);
+
+    if (!subscriptionActive(row)) {
+      return json({ error: "اشتراك النشاط غير نشط أو انتهت مدته. تواصل مع الإدارة." }, 403);
+    }
+
     const token = newToken();
     await createSession(env, "business_sessions", "user_id", row.id, token);
-    return json({ token, business: { name: row.business_name, slug: row.slug, email: row.email } });
+
+    return json({
+      token,
+      business: { name: row.business_name, slug: row.slug, email: row.email }
+    });
   }
 
-  // Public tenant metadata. No customer data is exposed here.
+  // Public tenant metadata
   const tenantMatch = path.match(/^\/tenant\/([a-z0-9-]+)$/);
+
   if (tenantMatch && request.method === "GET") {
     const b = await env.DB.prepare("SELECT name,slug,subscription_status,paid_until FROM businesses WHERE slug=?")
       .bind(tenantMatch[1]).first();
+
     if (!b) return json({ active: false, reason: "not_found" }, 404);
+
     const active = subscriptionActive(b);
-    return json({ active, name: b.name, slug: b.slug, reason: active ? null : "subscription_inactive" });
+
+    return json({
+      active,
+      name: b.name,
+      slug: b.slug,
+      reason: active ? null : "subscription_inactive"
+    });
   }
+
   const publicSiteMatch = path.match(/^\/api\/site\/([a-z0-9-]+)$/);
+
   if (publicSiteMatch && request.method === "GET") {
     const b = await env.DB.prepare("SELECT name,slug,subscription_status,paid_until FROM businesses WHERE slug=?")
       .bind(publicSiteMatch[1]).first();
+
     if (!b) return json({ error: "الموقع غير موجود" }, 404);
-    return json({ name: b.name, slug: b.slug, active: subscriptionActive(b) });
+
+    return json({
+      name: b.name,
+      slug: b.slug,
+      active: subscriptionActive(b)
+    });
   }
 
-  if (!path.startsWith("/api/")) return json({ error: "المسار غير موجود" }, 404);
+  if (!path.startsWith("/api/")) {
+    return json({ error: "المسار غير موجود" }, 404);
+  }
 
-  // Owner-only APIs: every query is scoped to the authenticated business_id.
+  // Owner-only APIs
   if (path.startsWith("/api/owner/")) {
     const owner = await getOwner(request, env);
-    if (!owner) return json({ error: "الجلسة انتهت أو اشتراك النشاط غير نشط. سجّل الدخول بعد مراجعة الاشتراك." }, 401);
+
+    if (!owner) {
+      return json({ error: "الجلسة انتهت أو اشتراك النشاط غير نشط. سجّل الدخول بعد مراجعة الاشتراك." }, 401);
+    }
 
     if (path === "/api/owner/me" && request.method === "GET") {
-      return json({ business: { id: owner.business_id, name: owner.business_name, slug: owner.slug, email: owner.email } });
+      return json({
+        business: {
+          id: owner.business_id,
+          name: owner.business_name,
+          slug: owner.slug,
+          email: owner.email
+        }
+      });
     }
+
     if (path === "/api/owner/logout" && request.method === "POST") {
       const token = await getBearer(request);
-      await env.DB.prepare("DELETE FROM business_sessions WHERE token_hash=?").bind(await tokenHash(token)).run();
+      await env.DB.prepare("DELETE FROM business_sessions WHERE token_hash=?")
+        .bind(await tokenHash(token)).run();
+
       return json({ ok: true });
     }
+
     if (path === "/api/owner/summary" && request.method === "GET") {
-      const row = await env.DB.prepare(`SELECT COUNT(*) AS customers, COALESCE(SUM(total_visits),0) AS visits, COALESCE(SUM(rewards_redeemed),0) AS rewards FROM loyalty_customers WHERE business_id=?`).bind(owner.business_id).first();
-      return json({ customers: row.customers || 0, visits: row.visits || 0, rewards: row.rewards || 0, active: true });
+      const row = await env.DB.prepare(`
+        SELECT COUNT(*) AS customers,
+        COALESCE(SUM(total_visits),0) AS visits,
+        COALESCE(SUM(rewards_redeemed),0) AS rewards
+        FROM loyalty_customers WHERE business_id=?
+      `).bind(owner.business_id).first();
+
+      return json({
+        customers: row.customers || 0,
+        visits: row.visits || 0,
+        rewards: row.rewards || 0,
+        active: true
+      });
     }
+
     if (path === "/api/owner/customers" && request.method === "GET") {
       const q = String(url.searchParams.get("q") || "").trim();
-      const rows = await env.DB.prepare(`SELECT id,name,phone,stamps,total_visits,rewards_redeemed,created_at FROM loyalty_customers WHERE business_id=? AND (?='' OR name LIKE '%'||?||'%' OR phone LIKE '%'||?||'%') ORDER BY created_at DESC LIMIT 300`)
-        .bind(owner.business_id, q, q, q).all();
+
+      const rows = await env.DB.prepare(`
+        SELECT id,name,phone,stamps,total_visits,rewards_redeemed,created_at
+        FROM loyalty_customers
+        WHERE business_id=?
+        AND (?='' OR name LIKE '%'||?||'%' OR phone LIKE '%'||?||'%')
+        ORDER BY created_at DESC LIMIT 300
+      `).bind(owner.business_id, q, q, q).all();
+
       return json(rows.results || []);
     }
+
     if (path === "/api/owner/customers" && request.method === "POST") {
       const d = await body(request);
       const name = String(d.name || "").trim();
       const phone = String(d.phone || "").replace(/\s+/g, "");
-      if (!name || !validPhone(phone)) return json({ error: "اكتب اسم العميل ورقم موبايل صحيح" }, 400);
-      const existing = await env.DB.prepare("SELECT id FROM loyalty_customers WHERE business_id=? AND phone=?").bind(owner.business_id, phone).first();
+
+      if (!name || !validPhone(phone)) {
+        return json({ error: "اكتب اسم العميل ورقم موبايل صحيح" }, 400);
+      }
+
+      const existing = await env.DB.prepare(
+        "SELECT id FROM loyalty_customers WHERE business_id=? AND phone=?"
+      ).bind(owner.business_id, phone).first();
+
       if (existing) return json({ error: "رقم الموبايل مسجل بالفعل" }, 409);
+
       const id = uid();
-      await env.DB.prepare("INSERT INTO loyalty_customers (id,business_id,name,phone) VALUES (?,?,?,?)").bind(id, owner.business_id, name, phone).run();
+
+      await env.DB.prepare(
+        "INSERT INTO loyalty_customers (id,business_id,name,phone) VALUES (?,?,?,?)"
+      ).bind(id, owner.business_id, name, phone).run();
+
       return json({ ok: true, id });
     }
+
     const customerMatch = path.match(/^\/api\/owner\/customers\/([a-f0-9-]+)\/(stamp|redeem)$/);
+
     if (customerMatch && request.method === "POST") {
       const [, customerId, action] = customerMatch;
-      const customer = await env.DB.prepare("SELECT * FROM loyalty_customers WHERE id=? AND business_id=?").bind(customerId, owner.business_id).first();
+
+      const customer = await env.DB.prepare(
+        "SELECT * FROM loyalty_customers WHERE id=? AND business_id=?"
+      ).bind(customerId, owner.business_id).first();
+
       if (!customer) return json({ error: "العميل غير موجود" }, 404);
+
       if (action === "stamp") {
-        if (customer.stamps >= 5) return json({ error: "العميل أكمل 5 أختام. اصرف الهدية أولاً." }, 409);
+        if (customer.stamps >= 5) {
+          return json({ error: "العميل أكمل 5 أختام. اصرف الهدية أولاً." }, 409);
+        }
+
         await env.DB.batch([
-          env.DB.prepare("UPDATE loyalty_customers SET stamps=stamps+1,total_visits=total_visits+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND business_id=?").bind(customerId, owner.business_id),
-          env.DB.prepare("INSERT INTO loyalty_events (id,business_id,customer_id,event_type,stamps_change,notes) VALUES (?,?,?,'stamp',1,?)").bind(uid(), owner.business_id, customerId, "ختم زيارة")
+          env.DB.prepare(`
+            UPDATE loyalty_customers
+            SET stamps=stamps+1,total_visits=total_visits+1,updated_at=CURRENT_TIMESTAMP
+            WHERE id=? AND business_id=?
+          `).bind(customerId, owner.business_id),
+
+          env.DB.prepare(`
+            INSERT INTO loyalty_events
+            (id,business_id,customer_id,event_type,stamps_change,notes)
+            VALUES (?,?,?,'stamp',1,?)
+          `).bind(uid(), owner.business_id, customerId, "ختم زيارة")
         ]);
+
         return json({ ok: true });
       }
+
       if (action === "redeem") {
-        if (customer.stamps < 5) return json({ error: "العميل لم يكمل 5 أختام بعد" }, 409);
+        if (customer.stamps < 5) {
+          return json({ error: "العميل لم يكمل 5 أختام بعد" }, 409);
+        }
+
         await env.DB.batch([
-          env.DB.prepare("UPDATE loyalty_customers SET stamps=0,rewards_redeemed=rewards_redeemed+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND business_id=?").bind(customerId, owner.business_id),
-          env.DB.prepare("INSERT INTO loyalty_events (id,business_id,customer_id,event_type,stamps_change,notes) VALUES (?,?,?,'redeem',-5,?)").bind(uid(), owner.business_id, customerId, "استبدال هدية")
+          env.DB.prepare(`
+            UPDATE loyalty_customers
+            SET stamps=0,rewards_redeemed=rewards_redeemed+1,updated_at=CURRENT_TIMESTAMP
+            WHERE id=? AND business_id=?
+          `).bind(customerId, owner.business_id),
+
+          env.DB.prepare(`
+            INSERT INTO loyalty_events
+            (id,business_id,customer_id,event_type,stamps_change,notes)
+            VALUES (?,?,?,'redeem',-5,?)
+          `).bind(uid(), owner.business_id, customerId, "استبدال هدية")
         ]);
+
         return json({ ok: true });
       }
     }
+
     return json({ error: "المسار غير موجود" }, 404);
   }
 
-  // All remaining /api routes require the super administrator.
+  // All remaining API routes require super administrator
   const admin = await getAdmin(request, env);
-  if (!admin) return json({ error: "يلزم تسجيل دخول المدير الرئيسي" }, 401);
+
+  if (!admin) {
+    return json({ error: "يلزم تسجيل دخول المدير الرئيسي" }, 401);
+  }
 
   if (path === "/api/logout" && request.method === "POST") {
     const token = await getBearer(request);
-    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await tokenHash(token)).run();
+
+    if (token) {
+      await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?")
+        .bind(await tokenHash(token)).run();
+    }
+
     return json({ ok: true });
   }
+
   if (path === "/api/summary" && request.method === "GET") {
-    const row = await env.DB.prepare(`SELECT COUNT(*) AS total, SUM(CASE WHEN subscription_status='active' AND (paid_until IS NULL OR paid_until>=date('now')) THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN subscription_status!='active' OR (paid_until IS NOT NULL AND paid_until<date('now')) THEN 1 ELSE 0 END) AS inactive FROM businesses`).first();
-    const revenue = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM payments WHERE status='paid' AND strftime('%Y-%m',created_at)=strftime('%Y-%m','now')").first();
-    return json({ total: row.total || 0, active: row.active || 0, inactive: row.inactive || 0, revenue: revenue.total || 0 });
+    const row = await env.DB.prepare(`
+      SELECT COUNT(*) AS total,
+      SUM(CASE WHEN subscription_status='active'
+      AND (paid_until IS NULL OR paid_until>=date('now')) THEN 1 ELSE 0 END) AS active,
+      SUM(CASE WHEN subscription_status!='active'
+      OR (paid_until IS NOT NULL AND paid_until<date('now')) THEN 1 ELSE 0 END) AS inactive
+      FROM businesses
+    `).first();
+
+    const revenue = await env.DB.prepare(`
+      SELECT COALESCE(SUM(amount),0) AS total
+      FROM payments
+      WHERE status='paid'
+      AND strftime('%Y-%m',created_at)=strftime('%Y-%m','now')
+    `).first();
+
+    return json({
+      total: row.total || 0,
+      active: row.active || 0,
+      inactive: row.inactive || 0,
+      revenue: revenue.total || 0
+    });
   }
+
   if (path === "/api/businesses" && request.method === "GET") {
-    const rows = await env.DB.prepare("SELECT * FROM businesses ORDER BY created_at DESC").all();
+    const rows = await env.DB.prepare(
+      "SELECT * FROM businesses ORDER BY created_at DESC"
+    ).all();
+
     return json(rows.results || []);
   }
+
   if (path === "/api/businesses" && request.method === "POST") {
     const d = await body(request);
     const name = String(d.name || "").trim();
@@ -222,14 +411,31 @@ async function api(request, env, url) {
     const price = Number(d.monthly_price);
     const siteMode = d.site_mode === "external" ? "external" : "hosted";
     let siteUrl = String(d.site_url || "").trim();
-    if (!name || !validSlug(slug) || !Number.isInteger(price) || price < 0) return json({ error: "تحقق من الاسم والرابط المختصر وسعر الاشتراك" }, 400);
-    if (email && !validEmail(email)) return json({ error: "بريد صاحب النشاط غير صحيح" }, 400);
-    if (siteMode === "external" && (!siteUrl || !/^https:\/\//i.test(siteUrl))) return json({ error: "أدخل رابط الموقع الخارجي كاملاً ويبدأ بـ https://" }, 400);
-    if (siteMode === "hosted") siteUrl = `${url.origin}/site/${slug}`;
+
+    if (!name || !validSlug(slug) || !Number.isInteger(price) || price < 0) {
+      return json({ error: "تحقق من الاسم والرابط المختصر وسعر الاشتراك" }, 400);
+    }
+
+    if (email && !validEmail(email)) {
+      return json({ error: "بريد صاحب النشاط غير صحيح" }, 400);
+    }
+
+    if (siteMode === "external" && (!siteUrl || !/^https:\/\//i.test(siteUrl))) {
+      return json({ error: "أدخل رابط الموقع الخارجي كاملاً ويبدأ بـ https://" }, 400);
+    }
+
+    if (siteMode === "hosted") {
+      siteUrl = `${url.origin}/site/${slug}`;
+    }
+
     try {
       const id = uid();
-      await env.DB.prepare("INSERT INTO businesses (id,name,slug,owner_email,site_url,monthly_price) VALUES (?,?,?,?,?,?)")
-        .bind(id, name, slug, email || null, siteUrl || null, price).run();
+
+      await env.DB.prepare(`
+        INSERT INTO businesses (id,name,slug,owner_email,site_url,monthly_price)
+        VALUES (?,?,?,?,?,?)
+      `).bind(id, name, slug, email || null, siteUrl || null, price).run();
+
       return json({ ok: true, id, site_url: siteUrl, site_mode: siteMode });
     } catch (e) {
       console.error("ADD_BUSINESS_ERROR", e);
@@ -238,57 +444,123 @@ async function api(request, env, url) {
   }
 
   const ownerAccountMatch = path.match(/^\/api\/businesses\/([a-f0-9-]+)\/owner-account$/);
+
   if (ownerAccountMatch && request.method === "POST") {
     const businessId = ownerAccountMatch[1];
     const d = await body(request);
     const email = String(d.email || "").trim().toLowerCase();
     const password = String(d.password || "");
-    if (!validEmail(email) || password.length < 12) return json({ error: "أدخل بريداً صحيحاً وكلمة مرور 12 حرفاً على الأقل" }, 400);
-    const business = await env.DB.prepare("SELECT id FROM businesses WHERE id=?").bind(businessId).first();
+
+    if (!validEmail(email) || password.length < 12) {
+      return json({ error: "أدخل بريداً صحيحاً وكلمة مرور 12 حرفاً على الأقل" }, 400);
+    }
+
+    const business = await env.DB.prepare(
+      "SELECT id FROM businesses WHERE id=?"
+    ).bind(businessId).first();
+
     if (!business) return json({ error: "النشاط غير موجود" }, 404);
+
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     const hash = await passwordHash(password, salt);
-    const existing = await env.DB.prepare("SELECT id FROM business_users WHERE business_id=? AND lower(email)=?").bind(businessId, email).first();
+
+    const existing = await env.DB.prepare(
+      "SELECT id FROM business_users WHERE business_id=? AND lower(email)=?"
+    ).bind(businessId, email).first();
+
     if (existing) {
-      await env.DB.prepare("UPDATE business_users SET password_hash=?,password_salt=?,status='active' WHERE id=?").bind(hash, salt, existing.id).run();
+      await env.DB.prepare(`
+        UPDATE business_users
+        SET password_hash=?,password_salt=?,status='active'
+        WHERE id=?
+      `).bind(hash, salt, existing.id).run();
+
       return json({ ok: true, updated: true });
     }
-    await env.DB.prepare("INSERT INTO business_users (id,business_id,email,password_hash,password_salt) VALUES (?,?,?,?,?)").bind(uid(), businessId, email, hash, salt).run();
+
+    await env.DB.prepare(`
+      INSERT INTO business_users (id,business_id,email,password_hash,password_salt)
+      VALUES (?,?,?,?,?)
+    `).bind(uid(), businessId, email, hash, salt).run();
+
     return json({ ok: true, created: true });
   }
 
   const statusMatch = path.match(/^\/api\/businesses\/([a-f0-9-]+)$/);
+
   if (statusMatch && request.method === "PUT") {
     const id = statusMatch[1];
     const d = await body(request);
     const status = String(d.subscription_status || "");
-    if (!["active", "pending", "suspended", "cancelled"].includes(status)) return json({ error: "حالة الاشتراك غير صحيحة" }, 400);
-    await env.DB.prepare("UPDATE businesses SET subscription_status=?,paid_until=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status, d.paid_until || null, id).run();
+
+    if (!["active", "pending", "suspended", "cancelled"].includes(status)) {
+      return json({ error: "حالة الاشتراك غير صحيحة" }, 400);
+    }
+
+    await env.DB.prepare(`
+      UPDATE businesses
+      SET subscription_status=?,paid_until=?,updated_at=CURRENT_TIMESTAMP
+      WHERE id=?
+    `).bind(status, d.paid_until || null, id).run();
+
     return json({ ok: true });
   }
+
   const payMatch = path.match(/^\/api\/businesses\/([a-f0-9-]+)\/payments$/);
+
   if (payMatch && request.method === "POST") {
     const id = payMatch[1];
     const d = await body(request);
     const amount = Number(d.amount);
     const method = String(d.method || "cash");
-    if (!Number.isInteger(amount) || amount <= 0 || !["cash", "instapay", "bank", "other"].includes(method)) return json({ error: "تحقق من مبلغ وطريقة الدفع" }, 400);
+
+    if (!Number.isInteger(amount) || amount <= 0 ||
+        !["cash", "instapay", "bank", "other"].includes(method)) {
+      return json({ error: "تحقق من مبلغ وطريقة الدفع" }, 400);
+    }
+
     const start = String(d.period_start || todayUTC());
     const end = String(d.period_end || "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) return json({ error: "حدد تاريخ بداية ونهاية صحيحين" }, 400);
-    const exists = await env.DB.prepare("SELECT id FROM businesses WHERE id=?").bind(id).first();
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) {
+      return json({ error: "حدد تاريخ بداية ونهاية صحيحين" }, 400);
+    }
+
+    const exists = await env.DB.prepare(
+      "SELECT id FROM businesses WHERE id=?"
+    ).bind(id).first();
+
     if (!exists) return json({ error: "النشاط غير موجود" }, 404);
+
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO payments (id,business_id,amount,method,status,period_start,period_end,reference,notes) VALUES (?,?,?,?,'paid',?,?,?,?)")
-        .bind(uid(), id, amount, method, start, end, String(d.reference || ""), String(d.notes || "")),
-      env.DB.prepare("UPDATE businesses SET subscription_status='active',paid_until=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(end, id)
+      env.DB.prepare(`
+        INSERT INTO payments
+        (id,business_id,amount,method,status,period_start,period_end,reference,notes)
+        VALUES (?,?,?,?,'paid',?,?,?,?)
+      `).bind(uid(), id, amount, method, start, end, String(d.reference || ""), String(d.notes || "")),
+
+      env.DB.prepare(`
+        UPDATE businesses
+        SET subscription_status='active',paid_until=?,updated_at=CURRENT_TIMESTAMP
+        WHERE id=?
+      `).bind(end, id)
     ]);
+
     return json({ ok: true });
   }
+
   if (path === "/api/payments" && request.method === "GET") {
-    const rows = await env.DB.prepare("SELECT p.*,b.name AS business_name,b.slug FROM payments p JOIN businesses b ON b.id=p.business_id ORDER BY p.created_at DESC LIMIT 200").all();
+    const rows = await env.DB.prepare(`
+      SELECT p.*,b.name AS business_name,b.slug
+      FROM payments p
+      JOIN businesses b ON b.id=p.business_id
+      ORDER BY p.created_at DESC LIMIT 200
+    `).all();
+
     return json(rows.results || []);
   }
+
   return json({ error: "المسار غير موجود" }, 404);
 }
 
@@ -296,15 +568,34 @@ export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
-      if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/tenant/")) return await api(request, env, url);
-      // All hosted tenant sites share this Worker, but each slug resolves to isolated tenant data.
-      if (/^\/site\/[a-z0-9-]+\/?$/.test(url.pathname)) {
-        const assetUrl = new URL("/site.html", url.origin);
-        return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+
+      if (url.pathname.startsWith("/api/") ||
+          url.pathname.startsWith("/tenant/")) {
+        return await api(request, env, url);
       }
+
+      // Hosted tenant site: pass the business slug to site.html
+      const siteMatch = url.pathname.match(/^\/site\/([a-z0-9-]+)\/?$/);
+
+      if (siteMatch) {
+        const assetUrl = new URL("/site.html", url.origin);
+        assetUrl.searchParams.set("slug", siteMatch[1]);
+
+        return env.ASSETS.fetch(
+          new Request(assetUrl.toString(), request)
+        );
+      }
+
       return env.ASSETS.fetch(request);
+
     } catch (e) {
-      console.error("LOYALTY_MASTER_API_ERROR", { message: e?.message || String(e), stack: e?.stack || null, path: new URL(request.url).pathname, method: request.method });
+      console.error("LOYALTY_MASTER_API_ERROR", {
+        message: e?.message || String(e),
+        stack: e?.stack || null,
+        path: new URL(request.url).pathname,
+        method: request.method
+      });
+
       return json({ error: "حدث خطأ داخلي في الخادم" }, 500);
     }
   }
