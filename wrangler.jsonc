@@ -1,0 +1,16 @@
+{
+  "name": "loyalty-master",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "loyalty-master-db",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ]
+}
