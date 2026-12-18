@@ -1,25 +1,438 @@
+
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>برنامج الولاء</title>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>برنامج الولاء</title>
+
 <style>
-:root{--ink:#191919;--gold:#c8a66b;--bg:#f4f3ef;--muted:#777;--line:#e8e5de;--green:#187345;--red:#a83232}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial;color:var(--ink)}.wrap{max-width:1000px;margin:auto;padding:22px}.hero{background:#191919;color:white;border-radius:20px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:15px}.hero h1{margin:0;color:#e0c28e;font-size:25px}.hero p{margin:8px 0 0;color:#ccc;font-size:12px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric small{color:var(--muted)}.metric b{display:block;font-size:27px;margin-top:9px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:180px}label{display:block;font-size:12px;margin:0 0 7px;color:#555}input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font:inherit;margin-bottom:10px}button{border:0;border-radius:10px;padding:12px 16px;background:#191919;color:#fff;font-weight:bold;cursor:pointer}.gold{background:var(--gold);color:#191919}.soft{background:#eeeae2;color:#333}.hidden{display:none!important}.note{font-size:11px;color:#888;line-height:1.8}.error{color:#a83232;font-size:12px;margin-top:10px}.success{color:var(--green);font-size:12px;margin-top:10px}.login{max-width:460px;margin:45px auto}.actions{display:flex;gap:6px;flex-wrap:wrap}.customer{border:1px solid var(--line);border-radius:13px;padding:13px;margin-top:10px}.customer-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.customer h3{margin:0 0 5px;font-size:16px}.customer small{color:#777}.stampbar{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.stamp{width:36px;height:36px;border:2px dashed var(--gold);border-radius:50%;display:grid;place-items:center;color:#bbb}.stamp.on{background:var(--gold);color:#191919;border-style:solid}.portalhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}@media(max-width:700px){.wrap{padding:12px}.grid{grid-template-columns:1fr 1fr}.hero{padding:18px}.hero h1{font-size:20px}}
-</style></head><body><main class="wrap">
-<header class="hero"><div><h1 id="brandName">LOYALTY MASTER</h1><p>بوابة إدارة برنامج الولاء</p></div><span>BUSINESS OWNER</span></header>
-<section id="login" class="card login"><h2>دخول صاحب النشاط</h2><p class="note">هذه بوابة مستقلة لهذا النشاط. استخدم بيانات الدخول التي أرسلتها لك الإدارة.</p><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn" class="gold" style="width:100%">دخول إلى لوحة النشاط</button><div id="loginError" class="error"></div></section>
-<section id="inactive" class="card login hidden"><h2>الخدمة غير متاحة حالياً</h2><p id="inactiveMsg">اشتراك هذا النشاط غير نشط. يرجى التواصل مع الإدارة.</p></section>
-<section id="app" class="hidden"><section class="card"><div class="portalhead"><div><h2 id="businessName" style="margin:0">لوحة النشاط</h2><p class="note">إدارة العملاء والأختام والهدايا الخاصة بهذا النشاط فقط.</p></div><button id="logout" class="soft">تسجيل الخروج</button></div></section>
-<div class="grid"><div class="card metric"><small>إجمالي العملاء</small><b id="customersCount">0</b></div><div class="card metric"><small>إجمالي الزيارات</small><b id="visitsCount">0</b></div><div class="card metric"><small>الهدايا المصروفة</small><b id="rewardsCount">0</b></div><div class="card metric"><small>برنامج الولاء</small><b style="font-size:18px;color:var(--green)">نشط</b></div></div>
-<section class="card"><h2>إضافة عميل جديد</h2><div class="row"><div class="field"><label>اسم العميل</label><input id="newName" placeholder="اسم العميل"></div><div class="field"><label>رقم الموبايل</label><input id="newPhone" type="tel" placeholder="01xxxxxxxxx"></div><button id="addCustomer" class="gold">حفظ العميل</button></div><div id="customerMsg"></div></section>
-<section class="card"><div class="portalhead"><h2>عملاء النشاط</h2><input id="search" placeholder="ابحث بالاسم أو رقم الموبايل" style="max-width:330px"></div><div id="customerList"></div></section></section>
-</main><script>
-const $=id=>document.getElementById(id);let token=null,slug=location.pathname.split('/').filter(Boolean)[1]||'';let debounce=null;
-async function api(path,method='GET',data=null,auth=true){const r=await fetch(path,{method,headers:{'content-type':'application/json',...(auth&&token?{authorization:'Bearer '+token}:{})},body:data===null?undefined:JSON.stringify(data)});let x={};try{x=await r.json()}catch{}if(!r.ok)throw Error(x.error||'حدث خطأ');return x}
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function init(){if(!slug){$('login').classList.add('hidden');$('inactive').classList.remove('hidden');$('inactiveMsg').textContent='رابط النشاط غير صحيح.';return}try{const site=await api('/api/site/'+encodeURIComponent(slug),'GET',null,false);$('brandName').textContent=site.name;$('businessName').textContent=site.name;if(!site.active){$('login').classList.add('hidden');$('inactive').classList.remove('hidden');return}}catch(e){$('login').classList.add('hidden');$('inactive').classList.remove('hidden');$('inactiveMsg').textContent=e.message}}
-$('loginBtn').onclick=async()=>{try{$('loginError').textContent='';const x=await api('/api/owner/login','POST',{slug,email:$('email').value,password:$('password').value},false);token=x.token;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('businessName').textContent=x.business.name;await refresh()}catch(e){$('loginError').textContent=e.message}};
-async function refresh(q=''){const [s,c]=await Promise.all([api('/api/owner/summary'),api('/api/owner/customers?q='+encodeURIComponent(q))]);$('customersCount').textContent=s.customers;$('visitsCount').textContent=s.visits;$('rewardsCount').textContent=s.rewards;render(c)}
-function render(items){$('customerList').replaceChildren();if(!items.length){$('customerList').innerHTML='<p class="note">لا يوجد عملاء مطابقون. أضف أول عميل من النموذج أعلاه.</p>';return}items.forEach(c=>{const card=document.createElement('div');card.className='customer';const stamps=Array.from({length:5},(_,i)=>`<span class="stamp ${i<c.stamps?'on':''}">${i<c.stamps?'☕':i+1}</span>`).join('');card.innerHTML=`<div class="customer-top"><div><h3>${esc(c.name)}</h3><small>${esc(c.phone)} · الزيارات: ${c.total_visits} · الهدايا: ${c.rewards_redeemed}</small></div><div class="actions"><button class="gold" data-action="stamp" data-id="${esc(c.id)}" ${c.stamps>=5?'disabled':''}>إضافة ختم</button><button class="soft" data-action="redeem" data-id="${esc(c.id)}" ${c.stamps<5?'disabled':''}>صرف الهدية</button></div></div><div class="stampbar">${stamps}</div><small>${c.stamps>=5?'اكتملت الأختام — العميل يستحق هدية':'متبقي '+(5-c.stamps)+' أختام'}</small>`;$('customerList').append(card)})}
-$('addCustomer').onclick=async()=>{try{await api('/api/owner/customers','POST',{name:$('newName').value,phone:$('newPhone').value});$('newName').value=$('newPhone').value='';$('customerMsg').className='success';$('customerMsg').textContent='تم تسجيل العميل';await refresh($('search').value)}catch(e){$('customerMsg').className='error';$('customerMsg').textContent=e.message}};
-$('customerList').onclick=async e=>{const b=e.target.closest('button[data-action]');if(!b)return;try{await api('/api/owner/customers/'+b.dataset.id+'/'+b.dataset.action,'POST',{});await refresh($('search').value)}catch(err){alert(err.message)}};
-$('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(()=>refresh($('search').value).catch(e=>alert(e.message)),250)};
-$('logout').onclick=async()=>{try{await api('/api/owner/logout','POST',{})}catch{}token=null;$('app').classList.add('hidden');$('login').classList.remove('hidden')};init();
-</script></body></html>
+:root{
+--ink:#191919;
+--gold:#c8a66b;
+--bg:#f4f3ef;
+--muted:#777;
+--line:#e8e5de;
+--green:#187345;
+--red:#a83232
+}
+*{box-sizing:border-box}
+body{
+margin:0;
+background:var(--bg);
+font-family:Tahoma,Arial;
+color:var(--ink)
+}
+.wrap{max-width:1000px;margin:auto;padding:22px}
+.hero{
+background:#191919;color:white;border-radius:20px;
+padding:24px;display:flex;justify-content:space-between;
+align-items:center;gap:15px
+}
+.hero h1{margin:0;color:#e0c28e;font-size:25px}
+.hero p{margin:8px 0 0;color:#ccc;font-size:12px}
+.card{
+background:#fff;border:1px solid var(--line);
+border-radius:16px;padding:18px;margin-top:16px
+}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric small{color:var(--muted)}
+.metric b{display:block;font-size:27px;margin-top:9px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{flex:1;min-width:180px}
+label{display:block;font-size:12px;margin:0 0 7px;color:#555}
+input{
+width:100%;padding:12px;border:1px solid #ddd;
+border-radius:10px;font:inherit;margin-bottom:10px
+}
+button{
+border:0;border-radius:10px;padding:12px 16px;
+background:#191919;color:#fff;font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.4;cursor:not-allowed}
+.gold{background:var(--gold);color:#191919}
+.soft{background:#eeeae2;color:#333}
+.hidden{display:none!important}
+.note{font-size:11px;color:#888;line-height:1.8}
+.error{color:#a83232;font-size:12px;margin-top:10px}
+.success{color:var(--green);font-size:12px;margin-top:10px}
+.login{max-width:460px;margin:45px auto}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.customer{
+border:1px solid var(--line);border-radius:13px;
+padding:13px;margin-top:10px
+}
+.customer-top{
+display:flex;justify-content:space-between;
+gap:10px;align-items:center;flex-wrap:wrap
+}
+.customer h3{margin:0 0 5px;font-size:16px}
+.customer small{color:#777}
+.stampbar{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.stamp{
+width:36px;height:36px;border:2px dashed var(--gold);
+border-radius:50%;display:grid;place-items:center;color:#bbb
+}
+.stamp.on{background:var(--gold);color:#191919;border-style:solid}
+.portalhead{
+display:flex;justify-content:space-between;
+align-items:center;gap:12px;flex-wrap:wrap
+}
+@media(max-width:700px){
+.wrap{padding:12px}
+.grid{grid-template-columns:1fr 1fr}
+.hero{padding:18px}
+.hero h1{font-size:20px}
+}
+</style>
+</head>
+
+<body>
+<main class="wrap">
+
+<header class="hero">
+<div>
+<h1 id="brandName">LOYALTY MASTER</h1>
+<p>بوابة إدارة برنامج الولاء</p>
+</div>
+<span>BUSINESS OWNER</span>
+</header>
+
+<section id="login" class="card login">
+<h2>دخول صاحب النشاط</h2>
+<p class="note">هذه بوابة مستقلة لهذا النشاط. استخدم بيانات الدخول التي أرسلتها لك الإدارة.</p>
+
+<label>البريد الإلكتروني</label>
+<input id="email" type="email" autocomplete="username">
+
+<label>كلمة المرور</label>
+<input id="password" type="password" autocomplete="current-password">
+
+<button id="loginBtn" class="gold" style="width:100%">
+دخول إلى لوحة النشاط
+</button>
+
+<div id="loginError" class="error"></div>
+</section>
+
+<section id="inactive" class="card login hidden">
+<h2>الخدمة غير متاحة حالياً</h2>
+<p id="inactiveMsg">اشتراك هذا النشاط غير نشط. يرجى التواصل مع الإدارة.</p>
+</section>
+
+<section id="app" class="hidden">
+
+<section class="card">
+<div class="portalhead">
+<div>
+<h2 id="businessName" style="margin:0">لوحة النشاط</h2>
+<p class="note">إدارة العملاء والأختام والهدايا الخاصة بهذا النشاط فقط.</p>
+</div>
+<button id="logout" class="soft">تسجيل الخروج</button>
+</div>
+</section>
+
+<div class="grid">
+<div class="card metric">
+<small>إجمالي العملاء</small>
+<b id="customersCount">0</b>
+</div>
+<div class="card metric">
+<small>إجمالي الزيارات</small>
+<b id="visitsCount">0</b>
+</div>
+<div class="card metric">
+<small>الهدايا المصروفة</small>
+<b id="rewardsCount">0</b>
+</div>
+<div class="card metric">
+<small>برنامج الولاء</small>
+<b style="font-size:18px;color:var(--green)">نشط</b>
+</div>
+</div>
+
+<section class="card">
+<h2>إضافة عميل جديد</h2>
+<div class="row">
+
+<div class="field">
+<label>اسم العميل</label>
+<input id="newName" placeholder="اسم العميل">
+</div>
+
+<div class="field">
+<label>رقم الموبايل</label>
+<input id="newPhone" type="tel" placeholder="01xxxxxxxxx">
+</div>
+
+<button id="addCustomer" class="gold">حفظ العميل</button>
+</div>
+<div id="customerMsg"></div>
+</section>
+
+<section class="card">
+<div class="portalhead">
+<h2>عملاء النشاط</h2>
+<input id="search" placeholder="ابحث بالاسم أو رقم الموبايل" style="max-width:330px">
+</div>
+<div id="customerList"></div>
+</section>
+
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let token = null;
+
+// قراءة الرابط المختصر من Query String أو مسار الرابط
+const params = new URLSearchParams(location.search);
+
+let slug =
+params.get("slug") ||
+location.pathname.split("/").filter(Boolean)[1] ||
+"";
+
+let debounce = null;
+
+async function api(path,method="GET",data=null,auth=true){
+
+const r = await fetch(path,{
+method,
+headers:{
+"content-type":"application/json",
+...(auth && token ? {authorization:"Bearer "+token} : {})
+},
+body:data===null ? undefined : JSON.stringify(data)
+});
+
+let x={};
+
+try{x=await r.json()}catch{}
+
+if(!r.ok) throw Error(x.error || "حدث خطأ");
+
+return x;
+}
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
+
+async function init(){
+
+if(!slug){
+$("login").classList.add("hidden");
+$("inactive").classList.remove("hidden");
+$("inactiveMsg").textContent="رابط النشاط غير صحيح.";
+return;
+}
+
+try{
+
+const site = await api(
+"/api/site/"+encodeURIComponent(slug),
+"GET",
+null,
+false
+);
+
+$("brandName").textContent=site.name;
+$("businessName").textContent=site.name;
+
+if(!site.active){
+$("login").classList.add("hidden");
+$("inactive").classList.remove("hidden");
+$("inactiveMsg").textContent="اشتراك هذا النشاط غير نشط. يرجى التواصل مع الإدارة.";
+return;
+}
+
+}catch(e){
+
+$("login").classList.add("hidden");
+$("inactive").classList.remove("hidden");
+$("inactiveMsg").textContent=e.message;
+
+}
+}
+
+$("loginBtn").onclick=async()=>{
+
+try{
+
+$("loginError").textContent="";
+
+const x=await api(
+"/api/owner/login",
+"POST",
+{
+slug,
+email:$("email").value,
+password:$("password").value
+},
+false
+);
+
+token=x.token;
+
+$("login").classList.add("hidden");
+$("app").classList.remove("hidden");
+
+$("businessName").textContent=x.business.name;
+
+await refresh();
+
+}catch(e){
+
+$("loginError").textContent=e.message;
+
+}
+};
+
+async function refresh(q=""){
+
+const [s,c]=await Promise.all([
+
+api("/api/owner/summary"),
+
+api("/api/owner/customers?q="+encodeURIComponent(q))
+
+]);
+
+$("customersCount").textContent=s.customers;
+$("visitsCount").textContent=s.visits;
+$("rewardsCount").textContent=s.rewards;
+
+render(c);
+}
+
+function render(items){
+
+$("customerList").replaceChildren();
+
+if(!items.length){
+
+$("customerList").innerHTML=
+'<p class="note">لا يوجد عملاء مطابقون. أضف أول عميل من النموذج أعلاه.</p>';
+
+return;
+}
+
+items.forEach(c=>{
+
+const card=document.createElement("div");
+card.className="customer";
+
+const stamps=Array.from(
+{length:5},
+(_,i)=>`<span class="stamp ${i<c.stamps?'on':''}">${i<c.stamps?'☕':i+1}</span>`
+).join("");
+
+card.innerHTML=`
+<div class="customer-top">
+<div>
+<h3>${esc(c.name)}</h3>
+<small>${esc(c.phone)} · الزيارات: ${c.total_visits} · الهدايا: ${c.rewards_redeemed}</small>
+</div>
+<div class="actions">
+<button class="gold" data-action="stamp" data-id="${esc(c.id)}" ${c.stamps>=5?'disabled':''}>إضافة ختم</button>
+<button class="soft" data-action="redeem" data-id="${esc(c.id)}" ${c.stamps<5?'disabled':''}>صرف الهدية</button>
+</div>
+</div>
+<div class="stampbar">${stamps}</div>
+<small>${c.stamps>=5?'اكتملت الأختام — العميل يستحق هدية':'متبقي '+(5-c.stamps)+' أختام'}</small>
+`;
+
+$("customerList").append(card);
+
+});
+}
+
+$("addCustomer").onclick=async()=>{
+
+try{
+
+await api(
+"/api/owner/customers",
+"POST",
+{
+name:$("newName").value,
+phone:$("newPhone").value
+}
+);
+
+$("newName").value="";
+$("newPhone").value="";
+
+$("customerMsg").className="success";
+$("customerMsg").textContent="تم تسجيل العميل بنجاح";
+
+await refresh($("search").value);
+
+}catch(e){
+
+$("customerMsg").className="error";
+$("customerMsg").textContent=e.message;
+
+}
+};
+
+$("customerList").onclick=async e=>{
+
+const b=e.target.closest("button[data-action]");
+
+if(!b)return;
+
+try{
+
+await api(
+"/api/owner/customers/"+b.dataset.id+"/"+b.dataset.action,
+"POST",
+{}
+);
+
+await refresh($("search").value);
+
+}catch(err){
+
+alert(err.message);
+
+}
+};
+
+$("search").oninput=()=>{
+
+clearTimeout(debounce);
+
+debounce=setTimeout(
+()=>refresh($("search").value).catch(e=>alert(e.message)),
+250
+);
+
+};
+
+$("logout").onclick=async()=>{
+
+try{
+await api("/api/owner/logout","POST",{});
+}catch{}
+
+token=null;
+
+$("app").classList.add("hidden");
+$("login").classList.remove("hidden");
+
+$("password").value="";
+};
+
+init();
+</script>
+</body>
+</html>
