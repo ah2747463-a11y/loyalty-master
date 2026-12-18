@@ -84,6 +84,22 @@ async function getOwner(request, env) {
   return row;
 }
 
+async function getCustomer(request, env) {
+  const token = await getBearer(request);
+  if (!token) return null;
+  const hash = await tokenHash(token);
+  return env.DB.prepare(`
+    SELECT a.id AS account_id, a.customer_id, a.business_id,
+           c.name, c.phone, c.stamps, c.total_visits, c.rewards_redeemed,
+           b.name AS business_name, b.slug, b.subscription_status, b.paid_until
+    FROM customer_sessions s
+    JOIN customer_accounts a ON a.id=s.account_id
+    JOIN loyalty_customers c ON c.id=a.customer_id AND c.business_id=a.business_id
+    JOIN businesses b ON b.id=a.business_id
+    WHERE s.token_hash=? AND s.expires_at > datetime('now')
+  `).bind(hash).first().then(row => row && subscriptionActive(row) ? row : null);
+}
+
 async function createSession(env, table, ownerColumn, id, token) {
   const digest = await tokenHash(token);
   await env.DB.prepare(`INSERT INTO ${table} (token_hash, ${ownerColumn}, expires_at) VALUES (?, ?, datetime('now', '+12 hours'))`).bind(digest, id).run();
@@ -210,6 +226,90 @@ async function api(request, env, url) {
 
   if (!path.startsWith("/api/")) {
     return json({ error: "المسار غير موجود" }, 404);
+  }
+
+  // Customer registration and login (each account belongs to one business)
+  if (path === "/api/customer/register" && request.method === "POST") {
+    const d = await body(request);
+    const slug = String(d.slug || "").trim().toLowerCase();
+    const name = String(d.name || "").trim();
+    const phone = String(d.phone || "").replace(/\s+/g, "");
+    const password = String(d.password || "");
+
+    if (!validSlug(slug) || !name || !validPhone(phone) || password.length < 8) {
+      return json({ error: "اكتب الاسم ورقم موبايل صحيح وكلمة مرور 8 أحرف على الأقل" }, 400);
+    }
+
+    const business = await env.DB.prepare(
+      "SELECT id,name,slug,subscription_status,paid_until FROM businesses WHERE slug=?"
+    ).bind(slug).first();
+    if (!business) return json({ error: "النشاط غير موجود" }, 404);
+    if (!subscriptionActive(business)) return json({ error: "برنامج الولاء غير متاح حالياً لهذا النشاط" }, 403);
+
+    let customer = await env.DB.prepare(
+      "SELECT id,name,phone FROM loyalty_customers WHERE business_id=? AND phone=?"
+    ).bind(business.id, phone).first();
+
+    if (customer) {
+      const account = await env.DB.prepare(
+        "SELECT id FROM customer_accounts WHERE business_id=? AND customer_id=?"
+      ).bind(business.id, customer.id).first();
+      if (account) return json({ error: "يوجد حساب بالفعل بهذا الرقم. سجّل الدخول." }, 409);
+    } else {
+      customer = { id: uid(), name, phone };
+      await env.DB.prepare(
+        "INSERT INTO loyalty_customers (id,business_id,name,phone) VALUES (?,?,?,?)"
+      ).bind(customer.id, business.id, name, phone).run();
+    }
+
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const hash = await passwordHash(password, salt);
+    const accountId = uid();
+    await env.DB.prepare(`
+      INSERT INTO customer_accounts (id,business_id,customer_id,password_hash,password_salt)
+      VALUES (?,?,?,?,?)
+    `).bind(accountId, business.id, customer.id, hash, salt).run();
+
+    const token = newToken();
+    await createSession(env, "customer_sessions", "account_id", accountId, token);
+    return json({ token, customer: { name: customer.name || name, phone, stamps: 0, total_visits: 0, rewards_redeemed: 0 }, business: { name: business.name, slug } });
+  }
+
+  if (path === "/api/customer/login" && request.method === "POST") {
+    const d = await body(request);
+    const slug = String(d.slug || "").trim().toLowerCase();
+    const phone = String(d.phone || "").replace(/\s+/g, "");
+    const password = String(d.password || "");
+    const row = await env.DB.prepare(`
+      SELECT a.id,a.password_hash,a.password_salt,b.id AS business_id,b.name AS business_name,
+             b.slug,b.subscription_status,b.paid_until
+      FROM customer_accounts a
+      JOIN businesses b ON b.id=a.business_id
+      JOIN loyalty_customers c ON c.id=a.customer_id
+      WHERE b.slug=? AND c.phone=?
+    `).bind(slug, phone).first();
+    if (!row || await passwordHash(password, row.password_salt) !== row.password_hash) {
+      return json({ error: "رقم الموبايل أو كلمة المرور غير صحيحة" }, 401);
+    }
+    if (!subscriptionActive(row)) return json({ error: "اشتراك النشاط غير نشط حالياً" }, 403);
+    const token = newToken();
+    await createSession(env, "customer_sessions", "account_id", row.id, token);
+    return json({ token, business: { name: row.business_name, slug: row.slug } });
+  }
+
+  if (path === "/api/customer/me" && request.method === "GET") {
+    const customer = await getCustomer(request, env);
+    if (!customer) return json({ error: "انتهت الجلسة أو الاشتراك غير نشط. سجّل الدخول مرة أخرى." }, 401);
+    return json({
+      customer: { name: customer.name, phone: customer.phone, stamps: customer.stamps, total_visits: customer.total_visits, rewards_redeemed: customer.rewards_redeemed },
+      business: { name: customer.business_name, slug: customer.slug }
+    });
+  }
+
+  if (path === "/api/customer/logout" && request.method === "POST") {
+    const token = await getBearer(request);
+    if (token) await env.DB.prepare("DELETE FROM customer_sessions WHERE token_hash=?").bind(await tokenHash(token)).run();
+    return json({ ok: true });
   }
 
   // Owner-only APIs
@@ -574,16 +674,20 @@ export default {
         return await api(request, env, url);
       }
 
-      // Hosted tenant site: pass the business slug to site.html
+      // Customer-facing loyalty website
       const siteMatch = url.pathname.match(/^\/site\/([a-z0-9-]+)\/?$/);
-
       if (siteMatch) {
-        const assetUrl = new URL("/site.html", url.origin);
+        const assetUrl = new URL("/customer.html", url.origin);
         assetUrl.searchParams.set("slug", siteMatch[1]);
+        return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+      }
 
-        return env.ASSETS.fetch(
-          new Request(assetUrl.toString(), request)
-        );
+      // Business owner dashboard
+      const ownerMatch = url.pathname.match(/^\/owner\/([a-z0-9-]+)\/?$/);
+      if (ownerMatch) {
+        const assetUrl = new URL("/site.html", url.origin);
+        assetUrl.searchParams.set("slug", ownerMatch[1]);
+        return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
       }
 
       return env.ASSETS.fetch(request);
