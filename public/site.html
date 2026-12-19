@@ -1,438 +1,57 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>برنامج الولاء</title>
-
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة النشاط | LOYALTY MASTER</title>
 <style>
-:root{
---ink:#191919;
---gold:#c8a66b;
---bg:#f4f3ef;
---muted:#777;
---line:#e8e5de;
---green:#187345;
---red:#a83232
-}
-*{box-sizing:border-box}
-body{
-margin:0;
-background:var(--bg);
-font-family:Tahoma,Arial;
-color:var(--ink)
-}
-.wrap{max-width:1000px;margin:auto;padding:22px}
-.hero{
-background:#191919;color:white;border-radius:20px;
-padding:24px;display:flex;justify-content:space-between;
-align-items:center;gap:15px
-}
-.hero h1{margin:0;color:#e0c28e;font-size:25px}
-.hero p{margin:8px 0 0;color:#ccc;font-size:12px}
-.card{
-background:#fff;border:1px solid var(--line);
-border-radius:16px;padding:18px;margin-top:16px
-}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.metric small{color:var(--muted)}
-.metric b{display:block;font-size:27px;margin-top:9px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-.field{flex:1;min-width:180px}
-label{display:block;font-size:12px;margin:0 0 7px;color:#555}
-input{
-width:100%;padding:12px;border:1px solid #ddd;
-border-radius:10px;font:inherit;margin-bottom:10px
-}
-button{
-border:0;border-radius:10px;padding:12px 16px;
-background:#191919;color:#fff;font-weight:bold;cursor:pointer
-}
-button:disabled{opacity:.4;cursor:not-allowed}
-.gold{background:var(--gold);color:#191919}
-.soft{background:#eeeae2;color:#333}
-.hidden{display:none!important}
-.note{font-size:11px;color:#888;line-height:1.8}
-.error{color:#a83232;font-size:12px;margin-top:10px}
-.success{color:var(--green);font-size:12px;margin-top:10px}
-.login{max-width:460px;margin:45px auto}
-.actions{display:flex;gap:6px;flex-wrap:wrap}
-.customer{
-border:1px solid var(--line);border-radius:13px;
-padding:13px;margin-top:10px
-}
-.customer-top{
-display:flex;justify-content:space-between;
-gap:10px;align-items:center;flex-wrap:wrap
-}
-.customer h3{margin:0 0 5px;font-size:16px}
-.customer small{color:#777}
-.stampbar{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-.stamp{
-width:36px;height:36px;border:2px dashed var(--gold);
-border-radius:50%;display:grid;place-items:center;color:#bbb
-}
-.stamp.on{background:var(--gold);color:#191919;border-style:solid}
-.portalhead{
-display:flex;justify-content:space-between;
-align-items:center;gap:12px;flex-wrap:wrap
-}
-@media(max-width:700px){
-.wrap{padding:12px}
-.grid{grid-template-columns:1fr 1fr}
-.hero{padding:18px}
-.hero h1{font-size:20px}
-}
-</style>
-</head>
-
-<body>
-<main class="wrap">
-
-<header class="hero">
-<div>
-<h1 id="brandName">LOYALTY MASTER</h1>
-<p>بوابة إدارة برنامج الولاء</p>
-</div>
-<span>BUSINESS OWNER</span>
-</header>
-
-<section id="login" class="card login">
-<h2>دخول صاحب النشاط</h2>
-<p class="note">هذه بوابة مستقلة لهذا النشاط. استخدم بيانات الدخول التي أرسلتها لك الإدارة.</p>
-
-<label>البريد الإلكتروني</label>
-<input id="email" type="email" autocomplete="username">
-
-<label>كلمة المرور</label>
-<input id="password" type="password" autocomplete="current-password">
-
-<button id="loginBtn" class="gold" style="width:100%">
-دخول إلى لوحة النشاط
-</button>
-
-<div id="loginError" class="error"></div>
-</section>
-
-<section id="inactive" class="card login hidden">
-<h2>الخدمة غير متاحة حالياً</h2>
-<p id="inactiveMsg">اشتراك هذا النشاط غير نشط. يرجى التواصل مع الإدارة.</p>
-</section>
-
+:root{--primary:#c9a968;--bg:#f5f4f0;--ink:#191919;--muted:#777;--card:#fff;--line:#e7e4dc;--green:#24734b;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:12px 17px;background:var(--primary);color:#171717;font-weight:bold}button.secondary{background:#eeece5}button.danger{background:#fce8e6;color:#9f1c13}button:disabled{opacity:.5;cursor:not-allowed}.wrap{max-width:1100px;margin:28px auto;padding:0 16px}.hero{background:#171717;color:#fff;border-radius:22px;padding:22px 26px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.hero h1{margin:0;color:#d8bd82;font-size:25px}.hero p{margin:7px 0 0;color:#ddd;font-size:12px}.hero span{font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:20px;margin-bottom:16px}.login{max-width:440px;margin:45px auto}.hidden{display:none!important}h2{font-size:21px;margin:0 0 16px}.note{font-size:12px;color:var(--muted);line-height:1.8}.field{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1}.field label{font-size:12px;color:#666}.field input,.field select{width:100%;padding:12px;border:1px solid #d8d8d8;border-radius:11px;background:#fff;min-width:0}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric small{color:var(--muted)}.metric b{display:block;font-size:27px;margin-top:9px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button.active{background:#171717;color:#fff}.section{display:none}.section.active{display:block}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:#777;font-weight:normal}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:8px 10px;font-size:12px}.pill{display:inline-block;border-radius:20px;padding:5px 9px;background:#eee;font-size:11px}.success{color:var(--green)}.error{color:var(--red);font-size:13px;margin-top:10px}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.checks label{font-size:13px;display:flex;gap:8px;align-items:center}.preview{max-width:150px;max-height:90px;object-fit:contain;border:1px solid var(--line);border-radius:9px;margin-top:8px}.customer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.customer+.customer{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.customer h3{margin:0 0 6px;font-size:16px}.customer p{margin:0;color:var(--muted);font-size:12px}.empty{color:var(--muted);text-align:center;padding:25px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.hero{align-items:flex-start;flex-direction:column}.wrap{margin:14px auto}.checks{grid-template-columns:1fr}}
+</style></head>
+<body><main class="wrap">
+<header class="hero"><div><h1 id="brandTitle">LOYALTY MASTER</h1><p id="brandTag">لوحة إدارة برنامج الولاء</p></div><span>BUSINESS OWNER</span></header>
+<section id="login" class="card login"><h2>دخول صاحب النشاط / الموظف</h2><p class="note">استخدم البريد وكلمة المرور الخاصة بالنشاط.</p><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" dir="ltr"></div><div class="field" style="margin-top:12px"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button id="loginBtn" style="width:100%;margin-top:16px">دخول</button><div id="loginError" class="error"></div></section>
 <section id="app" class="hidden">
-
-<section class="card">
-<div class="portalhead">
-<div>
-<h2 id="businessName" style="margin:0">لوحة النشاط</h2>
-<p class="note">إدارة العملاء والأختام والهدايا الخاصة بهذا النشاط فقط.</p>
-</div>
-<button id="logout" class="soft">تسجيل الخروج</button>
-</div>
+<div class="card customer" style="margin-bottom:14px"><div><h2 id="businessName" style="margin:0">النشاط</h2><p class="note" id="roleText"></p></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div>
+<div class="grid"><div class="card metric"><small>إجمالي العملاء</small><b id="mCustomers">0</b></div><div class="card metric"><small>إجمالي الزيارات</small><b id="mVisits">0</b></div><div class="card metric"><small>الهدايا المصروفة</small><b id="mRewards">0</b></div><div class="card metric"><small>حالة البرنامج</small><b style="font-size:18px;color:var(--green)">نشط</b></div></div>
+<nav class="tabs"><button class="active" data-tab="customers">العملاء والأختام</button><button data-tab="employees" id="employeesTab">الموظفون</button><button data-tab="settings" id="settingsTab">إعدادات الموقع</button></nav>
+<section id="customers" class="section active">
+<div class="card"><h2>إضافة عميل جديد</h2><div class="row"><div class="field"><label>اسم العميل</label><input id="newName" placeholder="اسم العميل"></div><div class="field"><label>رقم الموبايل</label><input id="newPhone" placeholder="01xxxxxxxxx" dir="ltr"></div><button id="addCustomer">حفظ العميل</button></div><div id="addCustomerMsg" class="note"></div></div>
+<div class="card"><div class="customer"><h2 style="margin:0">عملاء النشاط</h2><div class="field" style="max-width:330px"><input id="search" placeholder="ابحث بالاسم أو رقم الموبايل"></div></div><div id="customerList" style="margin-top:18px"><div class="empty">جاري تحميل العملاء...</div></div></div>
 </section>
-
-<div class="grid">
-<div class="card metric">
-<small>إجمالي العملاء</small>
-<b id="customersCount">0</b>
-</div>
-<div class="card metric">
-<small>إجمالي الزيارات</small>
-<b id="visitsCount">0</b>
-</div>
-<div class="card metric">
-<small>الهدايا المصروفة</small>
-<b id="rewardsCount">0</b>
-</div>
-<div class="card metric">
-<small>برنامج الولاء</small>
-<b style="font-size:18px;color:var(--green)">نشط</b>
-</div>
-</div>
-
-<section class="card">
-<h2>إضافة عميل جديد</h2>
-<div class="row">
-
-<div class="field">
-<label>اسم العميل</label>
-<input id="newName" placeholder="اسم العميل">
-</div>
-
-<div class="field">
-<label>رقم الموبايل</label>
-<input id="newPhone" type="tel" placeholder="01xxxxxxxxx">
-</div>
-
-<button id="addCustomer" class="gold">حفظ العميل</button>
-</div>
-<div id="customerMsg"></div>
+<section id="employees" class="section">
+<div class="card"><h2>إضافة موظف جديد</h2><div class="row"><div class="field"><label>البريد الإلكتروني للموظف</label><input id="empEmail" type="email" dir="ltr" placeholder="employee@example.com"></div><div class="field"><label>كلمة المرور (8 أحرف على الأقل)</label><input id="empPassword" type="password"></div><button id="addEmployee">إنشاء حساب الموظف</button></div><p class="note">الموظف يدخل من نفس رابط لوحة النشاط باستخدام بريده وكلمة مروره.</p><div class="checks"><label><input type="checkbox" id="pCustomers" checked> عرض وإضافة العملاء</label><label><input type="checkbox" id="pStamps" checked> إضافة الأختام</label><label><input type="checkbox" id="pRedeem" checked> صرف الهدايا</label><label><input type="checkbox" id="pWhatsapp" checked> تجهيز رسائل واتساب</label></div><div id="employeeMsg" class="note"></div></div>
+<div class="card"><h2>حسابات الموظفين</h2><div id="employeeList"><div class="empty">جاري التحميل...</div></div></div>
 </section>
-
-<section class="card">
-<div class="portalhead">
-<h2>عملاء النشاط</h2>
-<input id="search" placeholder="ابحث بالاسم أو رقم الموبايل" style="max-width:330px">
-</div>
-<div id="customerList"></div>
+<section id="settings" class="section">
+<div class="card"><h2>إعدادات برنامج الولاء والموقع</h2><div class="row"><div class="field"><label>عدد الأختام المطلوبة للهدية (1 إلى 30)</label><input id="stampsRequired" type="number" min="1" max="30" value="5"></div><div class="field"><label>اسم الهدية</label><input id="rewardName" value="هدية"></div><div class="field"><label>عبارة تعريفية للموقع</label><input id="tagline" maxlength="180"></div></div><div class="row" style="margin-top:14px"><div class="field"><label>اللون الأساسي</label><input id="primaryColor" type="color" value="#c9a968"></div><div class="field"><label>لون خلفية الموقع</label><input id="backgroundColor" type="color" value="#f5f4f0"></div></div><div class="row" style="margin-top:14px"><div class="field"><label>شعار الموقع (يفضل صورة مربعة)</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="logoPreview" class="preview hidden"></div><div class="field"><label>صورة الغلاف</label><input id="coverFile" type="file" accept="image/png,image/jpeg,image/webp"><img id="coverPreview" class="preview hidden"></div></div><p class="note">لأن تخزين الصور السحابي R2 غير مفعّل، يتم ضغط الصور وتخزينها مؤقتًا داخل قاعدة البيانات. الحد الأقصى للشعار 250KB والغلاف 450KB.</p><button id="saveSettings">حفظ الإعدادات</button><div id="settingsMsg" class="note"></div></div>
 </section>
-
-</section>
-</main>
-
+</section></main>
 <script>
-const $ = id => document.getElementById(id);
-
-let token = null;
-
-// قراءة الرابط المختصر من Query String أو مسار الرابط
-const params = new URLSearchParams(location.search);
-
-let slug =
-params.get("slug") ||
-location.pathname.split("/").filter(Boolean)[1] ||
-"";
-
-let debounce = null;
-
-async function api(path,method="GET",data=null,auth=true){
-
-const r = await fetch(path,{
-method,
-headers:{
-"content-type":"application/json",
-...(auth && token ? {authorization:"Bearer "+token} : {})
-},
-body:data===null ? undefined : JSON.stringify(data)
-});
-
-let x={};
-
-try{x=await r.json()}catch{}
-
-if(!r.ok) throw Error(x.error || "حدث خطأ");
-
-return x;
-}
-
-function esc(v){
-return String(v??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-}[c]));
-}
-
-async function init(){
-
-if(!slug){
-$("login").classList.add("hidden");
-$("inactive").classList.remove("hidden");
-$("inactiveMsg").textContent="رابط النشاط غير صحيح.";
-return;
-}
-
-try{
-
-const site = await api(
-"/api/site/"+encodeURIComponent(slug),
-"GET",
-null,
-false
-);
-
-$("brandName").textContent=site.name;
-$("businessName").textContent=site.name;
-
-if(!site.active){
-$("login").classList.add("hidden");
-$("inactive").classList.remove("hidden");
-$("inactiveMsg").textContent="اشتراك هذا النشاط غير نشط. يرجى التواصل مع الإدارة.";
-return;
-}
-
-}catch(e){
-
-$("login").classList.add("hidden");
-$("inactive").classList.remove("hidden");
-$("inactiveMsg").textContent=e.message;
-
-}
-}
-
-$("loginBtn").onclick=async()=>{
-
-try{
-
-$("loginError").textContent="";
-
-const x=await api(
-"/api/owner/login",
-"POST",
-{
-slug,
-email:$("email").value,
-password:$("password").value
-},
-false
-);
-
-token=x.token;
-
-$("login").classList.add("hidden");
-$("app").classList.remove("hidden");
-
-$("businessName").textContent=x.business.name;
-
-await refresh();
-
-}catch(e){
-
-$("loginError").textContent=e.message;
-
-}
-};
-
-async function refresh(q=""){
-
-const [s,c]=await Promise.all([
-
-api("/api/owner/summary"),
-
-api("/api/owner/customers?q="+encodeURIComponent(q))
-
-]);
-
-$("customersCount").textContent=s.customers;
-$("visitsCount").textContent=s.visits;
-$("rewardsCount").textContent=s.rewards;
-
-render(c);
-}
-
-function render(items){
-
-$("customerList").replaceChildren();
-
-if(!items.length){
-
-$("customerList").innerHTML=
-'<p class="note">لا يوجد عملاء مطابقون. أضف أول عميل من النموذج أعلاه.</p>';
-
-return;
-}
-
-items.forEach(c=>{
-
-const card=document.createElement("div");
-card.className="customer";
-
-const stamps=Array.from(
-{length:5},
-(_,i)=>`<span class="stamp ${i<c.stamps?'on':''}">${i<c.stamps?'☕':i+1}</span>`
-).join("");
-
-card.innerHTML=`
-<div class="customer-top">
-<div>
-<h3>${esc(c.name)}</h3>
-<small>${esc(c.phone)} · الزيارات: ${c.total_visits} · الهدايا: ${c.rewards_redeemed}</small>
-</div>
-<div class="actions">
-<button class="gold" data-action="stamp" data-id="${esc(c.id)}" ${c.stamps>=5?'disabled':''}>إضافة ختم</button>
-<button class="soft" data-action="redeem" data-id="${esc(c.id)}" ${c.stamps<5?'disabled':''}>صرف الهدية</button>
-</div>
-</div>
-<div class="stampbar">${stamps}</div>
-<small>${c.stamps>=5?'اكتملت الأختام — العميل يستحق هدية':'متبقي '+(5-c.stamps)+' أختام'}</small>
-`;
-
-$("customerList").append(card);
-
-});
-}
-
-$("addCustomer").onclick=async()=>{
-
-try{
-
-await api(
-"/api/owner/customers",
-"POST",
-{
-name:$("newName").value,
-phone:$("newPhone").value
-}
-);
-
-$("newName").value="";
-$("newPhone").value="";
-
-$("customerMsg").className="success";
-$("customerMsg").textContent="تم تسجيل العميل بنجاح";
-
-await refresh($("search").value);
-
-}catch(e){
-
-$("customerMsg").className="error";
-$("customerMsg").textContent=e.message;
-
-}
-};
-
-$("customerList").onclick=async e=>{
-
-const b=e.target.closest("button[data-action]");
-
-if(!b)return;
-
-try{
-
-await api(
-"/api/owner/customers/"+b.dataset.id+"/"+b.dataset.action,
-"POST",
-{}
-);
-
-await refresh($("search").value);
-
-}catch(err){
-
-alert(err.message);
-
-}
-};
-
-$("search").oninput=()=>{
-
-clearTimeout(debounce);
-
-debounce=setTimeout(
-()=>refresh($("search").value).catch(e=>alert(e.message)),
-250
-);
-
-};
-
-$("logout").onclick=async()=>{
-
-try{
-await api("/api/owner/logout","POST",{});
-}catch{}
-
-token=null;
-
-$("app").classList.add("hidden");
-$("login").classList.remove("hidden");
-
-$("password").value="";
-};
-
-init();
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id);const slug=new URLSearchParams(location.search).get('slug')||'';let token=localStorage.getItem('lm_owner_token_'+slug)||'';let me=null,customers=[],employees=[],settings=null,logoData=null,coverData=null;
+function authHeaders(){return {'content-type':'application/json','authorization':'Bearer '+token}}
+async function api(path,method='GET',data){const r=await fetch(path,{method,headers:authHeaders(),...(data!==undefined?{body:JSON.stringify(data)}:{})});let x={};try{x=await r.json()}catch{}if(!r.ok)throw Error(x.error||'حدث خطأ في الاتصال');return x}
+function showError(el,msg){$(el).textContent=msg||''}
+function applySettings(s){if(!s)return;document.documentElement.style.setProperty('--primary',s.primary_color||'#c9a968');document.documentElement.style.setProperty('--bg',s.background_color||'#f5f4f0');$('brandTag').textContent=s.tagline||'لوحة إدارة برنامج الولاء';if(s.logo_data_url){$('brandTitle').innerHTML='';const im=document.createElement('img');im.src=s.logo_data_url;im.style='max-height:48px;max-width:180px;object-fit:contain';$('brandTitle').append(im)}else $('brandTitle').textContent='LOYALTY MASTER'}
+async function compressImage(file,maxBytes,maxSide){if(!file)return null;if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('اختار صورة PNG أو JPG أو WEBP');const img=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>rej(Error('تعذر قراءة الصورة'));i.src=u});const scale=Math.min(1,maxSide/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);for(let q=.82;q>=.35;q-=.08){const out=c.toDataURL('image/jpeg',q);if(Math.floor((out.split(',')[1].length*3)/4)<=maxBytes)return out}throw Error('حجم الصورة كبير. اختار صورة أصغر.')}
+function preview(id,data){const im=$(id);if(data){im.src=data;im.classList.remove('hidden')}else{im.removeAttribute('src');im.classList.add('hidden')}}
+async function loadMe(){const r=await api('/api/owner/me');me=r.business;$('businessName').textContent=me.name;$('roleText').textContent=me.role==='owner'?'صاحب النشاط':'موظف';const p=me.permissions||{};if(me.role!=='owner'||!p.can_manage_employees)$('employeesTab').classList.add('hidden');if(me.role!=='owner'||!p.can_manage_settings)$('settingsTab').classList.add('hidden');if(!p.can_manage_customers)$('customers').innerHTML='<div class="card empty">ليس لديك صلاحية إدارة العملاء.</div>';}
+async function loadSummary(){const s=await api('/api/owner/summary');$('mCustomers').textContent=s.customers||0;$('mVisits').textContent=s.visits||0;$('mRewards').textContent=s.rewards||0}
+async function loadCustomers(){const q=$('search').value.trim();customers=await api('/api/owner/customers?q='+encodeURIComponent(q));renderCustomers()}
+function waPhone(phone){let n=String(phone||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);if(n.startsWith('0'))n='20'+n.slice(1);return n}
+function renderCustomers(){const host=$('customerList');host.innerHTML='';if(!customers.length){host.innerHTML='<div class="empty">لا يوجد عملاء مطابقون.</div>';return}customers.forEach(c=>{const wrap=document.createElement('div');wrap.className='customer';const info=document.createElement('div');const h=document.createElement('h3');h.textContent=c.name;const p=document.createElement('p');p.textContent=`${c.phone} · الأختام: ${c.stamps} · الزيارات: ${c.total_visits} · الهدايا المصروفة: ${c.rewards_redeemed}`;info.append(h,p);const actions=document.createElement('div');actions.className='actions';const stamp=document.createElement('button');stamp.textContent='إضافة ختم';stamp.disabled=me.role==='employee'&&!me.permissions.can_add_stamps;stamp.onclick=()=>customerAction(c.id,'stamp');const redeem=document.createElement('button');redeem.textContent='صرف الهدية';redeem.className='secondary';redeem.disabled=me.role==='employee'&&!me.permissions.can_redeem_rewards;redeem.onclick=()=>customerAction(c.id,'redeem');actions.append(stamp,redeem);if(me.role==='owner'||me.permissions.can_send_whatsapp){const wa=document.createElement('button');wa.textContent='واتساب الرصيد';wa.className='secondary';wa.onclick=()=>{const req=Number(settings?.stamps_required||5),reward=settings?.reward_name||'هدية';const msg=`مرحباً ${c.name}، رصيدك في ${me.name}: ${c.stamps} من ${req} أختام. المتبقي لاستلام ${reward}: ${Math.max(0,req-c.stamps)} ختم. إجمالي الهدايا المصروفة: ${c.rewards_redeemed}.`;window.open('https://wa.me/'+waPhone(c.phone)+'?text='+encodeURIComponent(msg),'_blank')};actions.append(wa)}wrap.append(info,actions);host.append(wrap)})}
+async function customerAction(id,action){try{await api(`/api/owner/customers/${id}/${action}`,'POST',{});await loadCustomers();await loadSummary()}catch(e){alert(e.message)}}
+async function loadEmployees(){employees=await api('/api/owner/employees');renderEmployees()}
+function renderEmployees(){const host=$('employeeList');host.innerHTML='';if(!employees.length){host.innerHTML='<div class="empty">لا يوجد موظفون حتى الآن.</div>';return}employees.forEach(e=>{const box=document.createElement('div');box.className='customer';const info=document.createElement('div');const h=document.createElement('h3');h.textContent=e.email;const p=document.createElement('p');p.textContent=e.status==='active'?'الحساب نشط':'الحساب موقوف';info.append(h,p);const actions=document.createElement('div');actions.className='actions';const b=document.createElement('button');b.className=e.status==='active'?'danger':'secondary';b.textContent=e.status==='active'?'إيقاف الموظف':'تفعيل الموظف';b.onclick=async()=>{try{await api('/api/owner/employees/'+e.id,'PUT',{status:e.status==='active'?'inactive':'active',can_manage_customers:!!e.can_manage_customers,can_add_stamps:!!e.can_add_stamps,can_redeem_rewards:!!e.can_redeem_rewards,can_send_whatsapp:!!e.can_send_whatsapp});await loadEmployees()}catch(err){alert(err.message)}};actions.append(b);box.append(info,actions);host.append(box)})}
+async function loadSettings(){settings=await api('/api/owner/settings');$('stampsRequired').value=settings.stamps_required||5;$('rewardName').value=settings.reward_name||'هدية';$('tagline').value=settings.tagline||'';$('primaryColor').value=settings.primary_color||'#c9a968';$('backgroundColor').value=settings.background_color||'#f5f4f0';logoData=settings.logo_data_url||null;coverData=settings.cover_data_url||null;preview('logoPreview',logoData);preview('coverPreview',coverData);applySettings(settings)}
+async function boot(){try{await loadMe();$('login').classList.add('hidden');$('app').classList.remove('hidden');await loadSummary();if(me.permissions.can_manage_customers||me.role==='owner')await loadCustomers();if(me.role==='owner'||me.permissions.can_manage_employees)await loadEmployees();if(me.role==='owner'||me.permissions.can_manage_settings)await loadSettings()}catch(e){token='';localStorage.removeItem('lm_owner_token_'+slug);$('login').classList.remove('hidden');$('app').classList.add('hidden');showError('loginError',e.message)}}
+$('loginBtn').onclick=async()=>{try{if(!slug)throw Error('رابط النشاط غير مكتمل. افتح الرابط الخاص بالنشاط.');const r=await fetch('/api/owner/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({slug,email:$('email').value,password:$('password').value})});const d=await r.json();if(!r.ok)throw Error(d.error||'تعذر تسجيل الدخول');token=d.token;localStorage.setItem('lm_owner_token_'+slug,token);showError('loginError','');await boot()}catch(e){showError('loginError',e.message)}};
+$('logoutBtn').onclick=async()=>{try{await api('/api/owner/logout','POST',{})}catch{}localStorage.removeItem('lm_owner_token_'+slug);token='';location.reload()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
+$('addCustomer').onclick=async()=>{try{await api('/api/owner/customers','POST',{name:$('newName').value,phone:$('newPhone').value});$('newName').value='';$('newPhone').value='';showError('addCustomerMsg','تم حفظ العميل بنجاح');await loadCustomers();await loadSummary()}catch(e){showError('addCustomerMsg',e.message)}};
+let searchTimer; $('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadCustomers().catch(e=>alert(e.message)),250)};
+$('addEmployee').onclick=async()=>{try{await api('/api/owner/employees','POST',{email:$('empEmail').value,password:$('empPassword').value,can_manage_customers:$('pCustomers').checked,can_add_stamps:$('pStamps').checked,can_redeem_rewards:$('pRedeem').checked,can_send_whatsapp:$('pWhatsapp').checked});$('empEmail').value='';$('empPassword').value='';showError('employeeMsg','تم إنشاء حساب الموظف بنجاح');await loadEmployees()}catch(e){showError('employeeMsg',e.message)}};
+$('logoFile').onchange=async e=>{try{logoData=await compressImage(e.target.files[0],250*1024,700);preview('logoPreview',logoData)}catch(err){alert(err.message);e.target.value=''}};$('coverFile').onchange=async e=>{try{coverData=await compressImage(e.target.files[0],450*1024,1400);preview('coverPreview',coverData)}catch(err){alert(err.message);e.target.value=''}};
+$('saveSettings').onclick=async()=>{try{await api('/api/owner/settings','PUT',{stamps_required:Number($('stampsRequired').value),reward_name:$('rewardName').value,tagline:$('tagline').value,primary_color:$('primaryColor').value,background_color:$('backgroundColor').value,logo_data_url:logoData,cover_data_url:coverData});showError('settingsMsg','تم حفظ الإعدادات بنجاح');await loadSettings()}catch(e){showError('settingsMsg',e.message)}};
+if(token)boot();
+</script></body></html>
