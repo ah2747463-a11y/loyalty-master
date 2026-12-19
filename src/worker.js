@@ -71,7 +71,9 @@ async function getOwner(request, env) {
   const hash = await tokenHash(token);
 
   const row = await env.DB.prepare(`
-    SELECT u.id AS user_id, u.email, u.status AS user_status,
+    SELECT u.id AS user_id, u.email, u.status AS user_status, u.role,
+           u.can_manage_customers, u.can_add_stamps, u.can_redeem_rewards,
+           u.can_send_whatsapp, u.can_manage_settings, u.can_manage_employees,
            b.id AS business_id, b.name AS business_name, b.slug,
            b.subscription_status, b.paid_until
     FROM business_sessions s
@@ -82,6 +84,28 @@ async function getOwner(request, env) {
 
   if (!row || row.user_status !== "active" || !subscriptionActive(row)) return null;
   return row;
+}
+
+function hasPermission(user, permission) {
+  if (!user) return false;
+  if (user.role === "owner") return true;
+  return Number(user[permission] || 0) === 1;
+}
+
+function validImageData(value, maxBytes) {
+  if (value == null || value === "") return true;
+  if (typeof value !== "string" || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return false;
+  const base64 = value.slice(value.indexOf(",") + 1);
+  return Math.floor(base64.length * 3 / 4) <= maxBytes;
+}
+
+async function getBusinessSettings(env, businessId) {
+  let settings = await env.DB.prepare("SELECT * FROM business_settings WHERE business_id=?").bind(businessId).first();
+  if (!settings) {
+    await env.DB.prepare("INSERT OR IGNORE INTO business_settings (business_id) VALUES (?)").bind(businessId).run();
+    settings = await env.DB.prepare("SELECT * FROM business_settings WHERE business_id=?").bind(businessId).first();
+  }
+  return settings;
 }
 
 async function getCustomer(request, env) {
@@ -212,15 +236,24 @@ async function api(request, env, url) {
   const publicSiteMatch = path.match(/^\/api\/site\/([a-z0-9-]+)$/);
 
   if (publicSiteMatch && request.method === "GET") {
-    const b = await env.DB.prepare("SELECT name,slug,subscription_status,paid_until FROM businesses WHERE slug=?")
+    const b = await env.DB.prepare("SELECT id,name,slug,subscription_status,paid_until FROM businesses WHERE slug=?")
       .bind(publicSiteMatch[1]).first();
 
     if (!b) return json({ error: "الموقع غير موجود" }, 404);
-
+    const settings = await getBusinessSettings(env, b.id);
     return json({
       name: b.name,
       slug: b.slug,
-      active: subscriptionActive(b)
+      active: subscriptionActive(b),
+      settings: settings ? {
+        stamps_required: settings.stamps_required,
+        reward_name: settings.reward_name,
+        tagline: settings.tagline,
+        primary_color: settings.primary_color,
+        background_color: settings.background_color,
+        logo_data_url: settings.logo_data_url,
+        cover_data_url: settings.cover_data_url
+      } : null
     });
   }
 
@@ -326,7 +359,16 @@ async function api(request, env, url) {
           id: owner.business_id,
           name: owner.business_name,
           slug: owner.slug,
-          email: owner.email
+          email: owner.email,
+          role: owner.role || "owner",
+          permissions: {
+            can_manage_customers: hasPermission(owner, "can_manage_customers"),
+            can_add_stamps: hasPermission(owner, "can_add_stamps"),
+            can_redeem_rewards: hasPermission(owner, "can_redeem_rewards"),
+            can_send_whatsapp: hasPermission(owner, "can_send_whatsapp"),
+            can_manage_settings: hasPermission(owner, "can_manage_settings"),
+            can_manage_employees: hasPermission(owner, "can_manage_employees")
+          }
         }
       });
     }
@@ -336,6 +378,87 @@ async function api(request, env, url) {
       await env.DB.prepare("DELETE FROM business_sessions WHERE token_hash=?")
         .bind(await tokenHash(token)).run();
 
+      return json({ ok: true });
+    }
+
+    if (path === "/api/owner/settings" && request.method === "GET") {
+      if (!hasPermission(owner, "can_manage_settings")) return json({ error: "ليس لديك صلاحية إدارة الإعدادات" }, 403);
+      return json(await getBusinessSettings(env, owner.business_id));
+    }
+
+    if (path === "/api/owner/settings" && request.method === "PUT") {
+      if (!hasPermission(owner, "can_manage_settings")) return json({ error: "ليس لديك صلاحية إدارة الإعدادات" }, 403);
+      const d = await body(request);
+      const stampsRequired = Number(d.stamps_required);
+      const rewardName = String(d.reward_name || "هدية").trim().slice(0, 80);
+      const tagline = String(d.tagline || "").trim().slice(0, 180);
+      const primary = String(d.primary_color || "#16a34a");
+      const background = String(d.background_color || "#f8fafc");
+      const logo = d.logo_data_url == null ? null : String(d.logo_data_url);
+      const cover = d.cover_data_url == null ? null : String(d.cover_data_url);
+      if (!Number.isInteger(stampsRequired) || stampsRequired < 1 || stampsRequired > 30) return json({ error: "عدد الأختام يجب أن يكون من 1 إلى 30" }, 400);
+      if (!/^#[0-9a-fA-F]{6}$/.test(primary) || !/^#[0-9a-fA-F]{6}$/.test(background)) return json({ error: "صيغة اللون غير صحيحة" }, 400);
+      if (!validImageData(logo, 250 * 1024) || !validImageData(cover, 450 * 1024)) return json({ error: "الصورة غير صحيحة أو حجمها أكبر من المسموح. الشعار 250KB والغلاف 450KB كحد أقصى." }, 400);
+      await env.DB.prepare(`
+        INSERT INTO business_settings (business_id,stamps_required,reward_name,tagline,primary_color,background_color,logo_data_url,cover_data_url,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(business_id) DO UPDATE SET
+          stamps_required=excluded.stamps_required,reward_name=excluded.reward_name,tagline=excluded.tagline,
+          primary_color=excluded.primary_color,background_color=excluded.background_color,
+          logo_data_url=excluded.logo_data_url,cover_data_url=excluded.cover_data_url,updated_at=CURRENT_TIMESTAMP
+      `).bind(owner.business_id, stampsRequired, rewardName || "هدية", tagline, primary, background, logo, cover).run();
+      return json({ ok: true });
+    }
+
+    if (path === "/api/owner/employees" && request.method === "GET") {
+      if (!hasPermission(owner, "can_manage_employees")) return json({ error: "ليس لديك صلاحية إدارة الموظفين" }, 403);
+      const rows = await env.DB.prepare(`
+        SELECT id,email,status,role,can_manage_customers,can_add_stamps,can_redeem_rewards,can_send_whatsapp,created_at
+        FROM business_users WHERE business_id=? AND role='employee' ORDER BY created_at DESC
+      `).bind(owner.business_id).all();
+      return json(rows.results || []);
+    }
+
+    if (path === "/api/owner/employees" && request.method === "POST") {
+      if (!hasPermission(owner, "can_manage_employees")) return json({ error: "ليس لديك صلاحية إدارة الموظفين" }, 403);
+      const d = await body(request);
+      const email = String(d.email || "").trim().toLowerCase();
+      const password = String(d.password || "");
+      if (!validEmail(email) || password.length < 8) return json({ error: "أدخل بريداً صحيحاً وكلمة مرور 8 أحرف على الأقل" }, 400);
+      const exists = await env.DB.prepare("SELECT id FROM business_users WHERE business_id=? AND lower(email)=?").bind(owner.business_id, email).first();
+      if (exists) return json({ error: "البريد مسجل بالفعل لهذا النشاط" }, 409);
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      const hash = await passwordHash(password, salt);
+      const id = uid();
+      await env.DB.prepare(`
+        INSERT INTO business_users (id,business_id,email,password_hash,password_salt,status,role,
+          can_manage_customers,can_add_stamps,can_redeem_rewards,can_send_whatsapp,can_manage_settings,can_manage_employees)
+        VALUES (?,?,?,?,?,'active','employee',?,?,?,?,0,0)
+      `).bind(id, owner.business_id, email, hash, salt,
+        d.can_manage_customers === false ? 0 : 1,
+        d.can_add_stamps === false ? 0 : 1,
+        d.can_redeem_rewards === false ? 0 : 1,
+        d.can_send_whatsapp === false ? 0 : 1).run();
+      return json({ ok: true, id });
+    }
+
+    const employeeMatch = path.match(/^\/api\/owner\/employees\/([a-f0-9-]+)$/);
+    if (employeeMatch && request.method === "PUT") {
+      if (!hasPermission(owner, "can_manage_employees")) return json({ error: "ليس لديك صلاحية إدارة الموظفين" }, 403);
+      const employeeId = employeeMatch[1];
+      const d = await body(request);
+      const employee = await env.DB.prepare("SELECT id FROM business_users WHERE id=? AND business_id=? AND role='employee'").bind(employeeId, owner.business_id).first();
+      if (!employee) return json({ error: "الموظف غير موجود" }, 404);
+      const status = d.status === "inactive" ? "inactive" : "active";
+      await env.DB.prepare(`UPDATE business_users SET status=?,
+        can_manage_customers=?,can_add_stamps=?,can_redeem_rewards=?,can_send_whatsapp=?
+        WHERE id=? AND business_id=? AND role='employee'`).bind(
+        status, d.can_manage_customers === false ? 0 : 1,
+        d.can_add_stamps === false ? 0 : 1,
+        d.can_redeem_rewards === false ? 0 : 1,
+        d.can_send_whatsapp === false ? 0 : 1,
+        employeeId, owner.business_id).run();
+      if (status === "inactive") await env.DB.prepare("DELETE FROM business_sessions WHERE user_id=?").bind(employeeId).run();
       return json({ ok: true });
     }
 
@@ -356,6 +479,7 @@ async function api(request, env, url) {
     }
 
     if (path === "/api/owner/customers" && request.method === "GET") {
+      if (!hasPermission(owner, "can_manage_customers")) return json({ error: "ليس لديك صلاحية عرض العملاء" }, 403);
       const q = String(url.searchParams.get("q") || "").trim();
 
       const rows = await env.DB.prepare(`
@@ -370,6 +494,7 @@ async function api(request, env, url) {
     }
 
     if (path === "/api/owner/customers" && request.method === "POST") {
+      if (!hasPermission(owner, "can_manage_customers")) return json({ error: "ليس لديك صلاحية إضافة العملاء" }, 403);
       const d = await body(request);
       const name = String(d.name || "").trim();
       const phone = String(d.phone || "").replace(/\s+/g, "");
@@ -404,9 +529,13 @@ async function api(request, env, url) {
 
       if (!customer) return json({ error: "العميل غير موجود" }, 404);
 
+      const settings = await getBusinessSettings(env, owner.business_id);
+      const requiredStamps = Number(settings?.stamps_required || 5);
+
       if (action === "stamp") {
-        if (customer.stamps >= 5) {
-          return json({ error: "العميل أكمل 5 أختام. اصرف الهدية أولاً." }, 409);
+        if (!hasPermission(owner, "can_add_stamps")) return json({ error: "ليس لديك صلاحية إضافة الأختام" }, 403);
+        if (customer.stamps >= requiredStamps) {
+          return json({ error: `العميل أكمل ${requiredStamps} أختام. اصرف الهدية أولاً.` }, 409);
         }
 
         await env.DB.batch([
@@ -427,8 +556,9 @@ async function api(request, env, url) {
       }
 
       if (action === "redeem") {
-        if (customer.stamps < 5) {
-          return json({ error: "العميل لم يكمل 5 أختام بعد" }, 409);
+        if (!hasPermission(owner, "can_redeem_rewards")) return json({ error: "ليس لديك صلاحية صرف الهدايا" }, 403);
+        if (customer.stamps < requiredStamps) {
+          return json({ error: `العميل لم يكمل ${requiredStamps} أختام بعد` }, 409);
         }
 
         await env.DB.batch([
@@ -442,7 +572,7 @@ async function api(request, env, url) {
             INSERT INTO loyalty_events
             (id,business_id,customer_id,event_type,stamps_change,notes)
             VALUES (?,?,?,'redeem',-5,?)
-          `).bind(uid(), owner.business_id, customerId, "استبدال هدية")
+          `).bind(uid(), owner.business_id, customerId, `استبدال هدية بعد ${requiredStamps} أختام`)
         ]);
 
         return json({ ok: true });
@@ -571,7 +701,7 @@ async function api(request, env, url) {
     if (existing) {
       await env.DB.prepare(`
         UPDATE business_users
-        SET password_hash=?,password_salt=?,status='active'
+        SET password_hash=?,password_salt=?,status='active',role='owner'
         WHERE id=?
       `).bind(hash, salt, existing.id).run();
 
@@ -579,8 +709,8 @@ async function api(request, env, url) {
     }
 
     await env.DB.prepare(`
-      INSERT INTO business_users (id,business_id,email,password_hash,password_salt)
-      VALUES (?,?,?,?,?)
+      INSERT INTO business_users (id,business_id,email,password_hash,password_salt,role)
+      VALUES (?,?,?,?,?,'owner')
     `).bind(uid(), businessId, email, hash, salt).run();
 
     return json({ ok: true, created: true });
